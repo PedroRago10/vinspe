@@ -1,0 +1,399 @@
+/**
+ * Vinspe — Design Tokens
+ *
+ * CSS Custom Properties for the entire design system.
+ * Requirement 14.1 — Mobile-first breakpoints.
+ * Requirement 14.2 — Dark mode via prefers-color-scheme.
+ */
+
+/* =========================================================================
+   Light mode tokens (default)
+   ====================================================================== */
+
+:root {
+    /* -----------------------------------------------------------------------
+       Colors
+       -------------------------------------------------------------------- */
+
+    /* Primary brand */
+    --color-primary:        #e63946;
+    --color-primary-hover:  #c1121f;
+    --color-primary-subtle: #fde8ea;
+
+    /* Secondary */
+    --color-secondary:        #457b9d;
+    --color-secondary-hover:  #1d3557;
+    --color-secondary-subtle: #dbeaf3;
+
+    /* Backgrounds */
+    --color-bg:      #ffffff;
+    --color-surface: #f5f5f5;
+
+    /* Text */
+    --color-text:       #1a1a1a;
+    --color-text-muted: #6b6b6b;
+
+    /* Borders */
+    --color-border:       #e0e0e0;
+    --color-border-focus: #457b9d;
+
+    /* Semantic */
+    --color-error:          #d32f2f;
+    --color-error-subtle:   #fdecea;
+    --color-success:        #2e7d32;
+    --color-success-subtle: #e8f5e9;
+    --color-warning:        #f57c00;
+    --color-warning-subtle: #fff3e0;
+    --color-info:           #0277bd;
+    --color-info-subtle:    #e1f5fe;
+
+    /* -----------------------------------------------------------------------
+       Spacing — 4px base scale
+       -------------------------------------------------------------------- */
+
+    --space-1:  0.25rem;   /*  4px */
+    --space-2:  0.5rem;    /*  8px */
+    --space-3:  0.75rem;   /* 12px */
+    --space-4:  1rem;      /* 16px */
+    --space-5:  1.25rem;   /* 20px */
+    --space-6:  1.5rem;    /* 24px */
+    --space-8:  2rem;      /* 32px */
+    --space-10: 2.5rem;    /* 40px */
+    --space-12: 3rem;      /* 48px */
+    --space-16: 4rem;      /* 64px */
+    --space-20: 5rem;      /* 80px */
+    --space-24: 6rem;      /* 96px */
+
+    /* -----------------------------------------------------------------------
+       Typography
+       -------------------------------------------------------------------- */
+
+    --font-sans:  system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono:  'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+
+    /* Sizes */
+    --text-xs:   0.75rem;    /* 12px */
+    --text-sm:   0.875rem;   /* 14px */
+    --text-base: 1rem;       /* 16px */
+    --text-lg:   1.125rem;   /* 18px */
+    --text-xl:   1.25rem;    /* 20px */
+    --text-2xl:  1.5rem;     /* 24px */
+    --text-3xl:  1.875rem;   /* 30px */
+    --text-4xl:  2.25rem;    /* 36px */
+    --text-5xl:  3rem;       /* 48px */
+
+    /* Weights */
+    --font-weight-normal:    400;
+    --font-weight-medium:    500;
+    --font-weight-semibold:  600;
+    --font-weight-bold:      700;
+    --font-weight-extrabold: 800;
+
+    /* Line heights */
+    --leading-tight:  1.25;
+    --leading-snug:   1.375;
+    --leading-normal: 1.5;
+    --leading-relaxed: 1.625;
+    --leading-loose:  2;
+
+    /* Letter spacing */
+    --tracking-tight:  -0.025em;
+    --tracking-normal:  0;
+    --tracking-wide:    0.025em;
+    --tracking-wider:   0.05em;
+    --tracking-widest:  0.1em;
+
+    /* -----------------------------------------------------------------------
+       Border radius
+       -------------------------------------------------------------------- */
+
+    --radius-none: 0;
+    --radius-sm:   0.25rem;   /* 4px */
+    --radius-md:   0.5rem;    /* 8px */
+    --radius-lg:   0.75rem;   /* 12px */
+    --radius-xl:   1rem;      /* 16px */
+    --radius-2xl:  1.5rem;    /* 24px */
+    --radius-full: 9999px;
+
+    /* -----------------------------------------------------------------------
+       Shadows
+       -------------------------------------------------------------------- */
+
+    --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+    --shadow-none: none;
+
+    /* -----------------------------------------------------------------------
+       Transitions
+       -------------------------------------------------------------------- */
+
+    --transition-fast:   150ms ease;
+    --transition-base:   250ms ease;
+    --transition-slow:   400ms ease;
+    --transition-colors: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+
+    /* -----------------------------------------------------------------------
+       Z-index scale
+       -------------------------------------------------------------------- */
+
+    --z-below:   -1;
+    --z-base:     0;
+    --z-raised:   10;
+    --z-dropdown: 100;
+    --z-sticky:   200;
+    --z-overlay:  300;
+    --z-modal:    400;
+    --z-toast:    500;
+
+    /* -----------------------------------------------------------------------
+       Breakpoints (reference — use in @media queries)
+       -------------------------------------------------------------------- */
+
+    --bp-tablet:  768px;
+    --bp-desktop: 1200px;
+
+    /* -----------------------------------------------------------------------
+       Layout
+       -------------------------------------------------------------------- */
+
+    --container-max:    1200px;
+    --container-pad:    var(--space-4);
+    --sidebar-width:    280px;
+    --header-height:    64px;
+    --nav-height:       56px;
+
+    /* -----------------------------------------------------------------------
+       Grid
+       -------------------------------------------------------------------- */
+
+    --grid-cols-mobile:  1;
+    --grid-cols-tablet:  2;
+    --grid-cols-desktop: 3;
+    --grid-gap:          var(--space-6);
+
+    /* -----------------------------------------------------------------------
+       Card
+       -------------------------------------------------------------------- */
+
+    --card-bg:          var(--color-surface);
+    --card-border:      var(--color-border);
+    --card-radius:      var(--radius-lg);
+    --card-shadow:      var(--shadow-md);
+    --card-pad:         var(--space-4);
+    --card-thumb-ratio: 56.25%;   /* 16:9 */
+
+    /* -----------------------------------------------------------------------
+       Button
+       -------------------------------------------------------------------- */
+
+    --btn-height-sm:   2rem;      /* 32px */
+    --btn-height-md:   2.5rem;    /* 40px */
+    --btn-height-lg:   3rem;      /* 48px */
+    --btn-pad-x-sm:    var(--space-3);
+    --btn-pad-x-md:    var(--space-4);
+    --btn-pad-x-lg:    var(--space-6);
+    --btn-radius:      var(--radius-md);
+    --btn-font-weight: var(--font-weight-semibold);
+
+    /* -----------------------------------------------------------------------
+       Form
+       -------------------------------------------------------------------- */
+
+    --input-height:      2.75rem;   /* 44px — touch-friendly */
+    --input-pad-x:       var(--space-3);
+    --input-radius:      var(--radius-md);
+    --input-bg:          var(--color-bg);
+    --input-border:      var(--color-border);
+    --input-border-focus: var(--color-border-focus);
+    --input-text:        var(--color-text);
+    --input-placeholder: var(--color-text-muted);
+
+    /* -----------------------------------------------------------------------
+       Navigation
+       -------------------------------------------------------------------- */
+
+    --nav-bg:           var(--color-bg);
+    --nav-border:       var(--color-border);
+    --nav-link-color:   var(--color-text);
+    --nav-link-active:  var(--color-primary);
+    --nav-link-hover:   var(--color-primary-hover);
+
+    /* -----------------------------------------------------------------------
+       Rating stars
+       -------------------------------------------------------------------- */
+
+    --star-color-filled:  #f5a623;
+    --star-color-empty:   var(--color-border);
+    --star-size-sm:       1rem;
+    --star-size-md:       1.25rem;
+    --star-size-lg:       1.5rem;
+
+    /* -----------------------------------------------------------------------
+       Ad slot
+       -------------------------------------------------------------------- */
+
+    --ad-bg:            var(--color-surface);
+    --ad-border:        var(--color-border);
+    --ad-radius:        var(--radius-md);
+    --ad-label-color:   var(--color-text-muted);
+    --ad-label-size:    var(--text-xs);
+
+    /* -----------------------------------------------------------------------
+       Overlay / Modal
+       -------------------------------------------------------------------- */
+
+    --overlay-bg:       rgb(0 0 0 / 0.6);
+    --modal-bg:         var(--color-bg);
+    --modal-radius:     var(--radius-xl);
+    --modal-shadow:     var(--shadow-2xl);
+    --modal-max-width:  640px;
+
+    /* -----------------------------------------------------------------------
+       Toast / Notification
+       -------------------------------------------------------------------- */
+
+    --toast-bg:         var(--color-surface);
+    --toast-border:     var(--color-border);
+    --toast-radius:     var(--radius-md);
+    --toast-shadow:     var(--shadow-lg);
+    --toast-max-width:  400px;
+
+    /* -----------------------------------------------------------------------
+       Skeleton / Loading
+       -------------------------------------------------------------------- */
+
+    --skeleton-bg:      var(--color-surface);
+    --skeleton-shine:   var(--color-border);
+
+    /* -----------------------------------------------------------------------
+       Focus ring
+       -------------------------------------------------------------------- */
+
+    --focus-ring-color:  var(--color-border-focus);
+    --focus-ring-width:  2px;
+    --focus-ring-offset: 2px;
+}
+
+/* =========================================================================
+   Dark mode — system preference
+   ====================================================================== */
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        /* Colors */
+        --color-primary:        #ff6b6b;
+        --color-primary-hover:  #ff8e8e;
+        --color-primary-subtle: #3d1a1a;
+
+        --color-secondary:        #90caf9;
+        --color-secondary-hover:  #bbdefb;
+        --color-secondary-subtle: #1a2a3d;
+
+        --color-bg:      #0d0d0d;
+        --color-surface: #1a1a1a;
+
+        --color-text:       #f0f0f0;
+        --color-text-muted: #9e9e9e;
+
+        --color-border:       #2e2e2e;
+        --color-border-focus: #90caf9;
+
+        --color-error:          #ef9a9a;
+        --color-error-subtle:   #3d1a1a;
+        --color-success:        #a5d6a7;
+        --color-success-subtle: #1a3d1a;
+        --color-warning:        #ffcc80;
+        --color-warning-subtle: #3d2a0a;
+        --color-info:           #81d4fa;
+        --color-info-subtle:    #0a2a3d;
+
+        /* Shadows (lighter in dark mode) */
+        --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / 0.3);
+        --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+        --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+        --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+        --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+    }
+}
+
+/* =========================================================================
+   Dark mode — manual toggle via [data-theme="dark"] on <html>
+   ====================================================================== */
+
+[data-theme="dark"] {
+    --color-primary:        #ff6b6b;
+    --color-primary-hover:  #ff8e8e;
+    --color-primary-subtle: #3d1a1a;
+
+    --color-secondary:        #90caf9;
+    --color-secondary-hover:  #bbdefb;
+    --color-secondary-subtle: #1a2a3d;
+
+    --color-bg:      #0d0d0d;
+    --color-surface: #1a1a1a;
+
+    --color-text:       #f0f0f0;
+    --color-text-muted: #9e9e9e;
+
+    --color-border:       #2e2e2e;
+    --color-border-focus: #90caf9;
+
+    --color-error:          #ef9a9a;
+    --color-error-subtle:   #3d1a1a;
+    --color-success:        #a5d6a7;
+    --color-success-subtle: #1a3d1a;
+    --color-warning:        #ffcc80;
+    --color-warning-subtle: #3d2a0a;
+    --color-info:           #81d4fa;
+    --color-info-subtle:    #0a2a3d;
+
+    --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+    --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+    --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+    --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+}
+
+/* =========================================================================
+   Light mode — manual toggle via [data-theme="light"] on <html>
+   (overrides system dark preference)
+   ====================================================================== */
+
+[data-theme="light"] {
+    --color-primary:        #e63946;
+    --color-primary-hover:  #c1121f;
+    --color-primary-subtle: #fde8ea;
+
+    --color-secondary:        #457b9d;
+    --color-secondary-hover:  #1d3557;
+    --color-secondary-subtle: #dbeaf3;
+
+    --color-bg:      #ffffff;
+    --color-surface: #f5f5f5;
+
+    --color-text:       #1a1a1a;
+    --color-text-muted: #6b6b6b;
+
+    --color-border:       #e0e0e0;
+    --color-border-focus: #457b9d;
+
+    --color-error:          #d32f2f;
+    --color-error-subtle:   #fdecea;
+    --color-success:        #2e7d32;
+    --color-success-subtle: #e8f5e9;
+    --color-warning:        #f57c00;
+    --color-warning-subtle: #fff3e0;
+    --color-info:           #0277bd;
+    --color-info-subtle:    #e1f5fe;
+
+    --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}

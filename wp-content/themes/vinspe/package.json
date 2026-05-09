@@ -1,0 +1,17 @@
+{
+    "name": "vinspe-theme",
+    "version": "1.0.0",
+    "description": "Vinspe Music Video Platform WordPress Theme",
+    "private": true,
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview"
+    },
+    "devDependencies": {
+        "autoprefixer": "^10.4.0",
+        "cssnano": "^7.0.0",
+        "postcss": "^8.4.0",
+        "vite": "^8.0.11"
+    }
+}

@@ -1,0 +1,22 @@
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Local environment
+.env
+.env.*
+
+# Theme dependencies
+wp-content/themes/vinspe/node_modules/
+wp-content/themes/vinspe/vendor/
+wp-content/themes/vinspe/composer.phar
+
+# Test/build caches
+wp-content/themes/vinspe/.phpunit.result.cache
+wp-content/themes/vinspe/tests/coverage/
+wp-content/themes/vinspe/.phpunit.cache/
+
+# WordPress local uploads/cache, if created in this workspace
+wp-content/uploads/
+wp-content/cache/

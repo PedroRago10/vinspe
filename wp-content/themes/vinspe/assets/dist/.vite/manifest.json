@@ -1,0 +1,20 @@
+{
+  "css/main.css": {
+    "file": "css/style-B6EgIqoQ.css",
+    "name": "style",
+    "names": [
+      "style.css"
+    ],
+    "src": "css/main.css",
+    "isEntry": true
+  },
+  "js/main.js": {
+    "file": "js/main-BdNgNXdI.js",
+    "name": "main",
+    "src": "js/main.js",
+    "isEntry": true,
+    "css": [
+      "css/style-B6EgIqoQ.css"
+    ]
+  }
+}

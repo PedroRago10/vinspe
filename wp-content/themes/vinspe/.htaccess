@@ -1,0 +1,30 @@
+# Vinspe Theme — Static Asset Cache Headers
+#
+# Serves Vite-generated assets (content-hashed filenames) with a 1-year
+# immutable Cache-Control header so browsers and CDNs cache them aggressively.
+#
+# Requirement 11.5 — Browser caching for static assets.
+# Requirement 11.6 — Content-hash filenames enable safe long-lived caching.
+
+<IfModule mod_headers.c>
+    # ── Vite-generated assets (JS, CSS, images, fonts) ──────────────────────
+    # These files have content hashes in their names (e.g. main-a1b2c3d4.js),
+    # so they are safe to cache for 1 year (31536000 seconds).
+    <FilesMatch "\.(js|css|woff2?|ttf|eot|otf|svg|png|jpe?g|gif|webp|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # ── PHP / HTML responses ─────────────────────────────────────────────────
+    # Dynamic pages must not be cached by intermediaries.
+    <FilesMatch "\.php$">
+        Header set Cache-Control "no-store, no-cache, must-revalidate"
+        Header set Pragma "no-cache"
+    </FilesMatch>
+</IfModule>
+
+# ── Compression ─────────────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css
+    AddOutputFilterByType DEFLATE application/javascript application/json
+    AddOutputFilterByType DEFLATE image/svg+xml font/woff2
+</IfModule>

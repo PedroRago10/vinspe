@@ -1,0 +1,7 @@
+7. Próximas features a considerar
+
+Sistema de notificações (não implementado ainda)
+Painel de autoatendimento para anunciantes
+App mobile consumindo a REST API /mvp/v1/
+Cache Redis em produção (configurar wp-redis drop-in)
+CDN para assets estáticos

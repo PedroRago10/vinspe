@@ -1,0 +1,226 @@
+/**
+ * Vinspe — Accessibility Styles
+ *
+ * Ensures all interactive elements are keyboard-navigable and
+ * compatible with screen readers.
+ *
+ * Requirement 14.6 — ARIA labels, roles, live regions, keyboard navigation.
+ */
+
+/* =========================================================================
+   Focus management
+   ====================================================================== */
+
+/*
+ * Visible focus ring for keyboard users.
+ * Uses :focus-visible so mouse users don't see the ring.
+ */
+:focus-visible {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #457b9d);
+    outline-offset: var(--focus-ring-offset, 2px);
+    border-radius: var(--radius-sm, 4px);
+}
+
+/* Remove default outline only when :focus-visible is supported. */
+:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* Skip-to-content link — visible only on focus. */
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: var(--space-4, 1rem);
+    z-index: var(--z-toast, 500);
+    padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
+    background: var(--color-primary, #e63946);
+    color: #fff;
+    font-weight: var(--font-weight-semibold, 600);
+    border-radius: var(--radius-md, 8px);
+    text-decoration: none;
+    transition: top var(--transition-fast, 150ms ease);
+}
+
+.skip-link:focus {
+    top: var(--space-4, 1rem);
+}
+
+/* =========================================================================
+   Screen-reader only utility
+   ====================================================================== */
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Focusable sr-only (e.g. skip links). */
+.sr-only-focusable:focus,
+.sr-only-focusable:active {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+}
+
+/* =========================================================================
+   Interactive elements — minimum touch target
+   ====================================================================== */
+
+/*
+ * WCAG 2.5.5 — Target size: minimum 44×44 CSS pixels for touch targets.
+ */
+button,
+[role="button"],
+a,
+input[type="checkbox"],
+input[type="radio"],
+select {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+/* Inline links don't need the min-width override. */
+p a,
+li a,
+.breadcrumb a,
+.site-footer__nav-link {
+    min-width: unset;
+    min-height: unset;
+}
+
+/* =========================================================================
+   Buttons
+   ====================================================================== */
+
+button,
+[role="button"] {
+    cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* =========================================================================
+   Forms
+   ====================================================================== */
+
+/* Required field indicator. */
+[aria-required="true"] + label::after,
+label:has(+ [aria-required="true"])::after {
+    content: ' *';
+    color: var(--color-error, #d32f2f);
+    aria-hidden: true;
+}
+
+/* Error state. */
+[aria-invalid="true"] {
+    border-color: var(--color-error, #d32f2f);
+    box-shadow: 0 0 0 2px var(--color-error-subtle, #fdecea);
+}
+
+/* Error message. */
+.field-error {
+    color: var(--color-error, #d32f2f);
+    font-size: var(--text-sm, 0.875rem);
+    margin-top: var(--space-1, 0.25rem);
+}
+
+/* =========================================================================
+   ARIA live regions
+   ====================================================================== */
+
+/*
+ * Live regions should not be visually hidden — they need to be in the DOM
+ * and visible (or sr-only) so assistive technologies can read them.
+ */
+[aria-live] {
+    /* No special styles needed — just ensure they're not display:none. */
+}
+
+/* Status / alert banners. */
+.status-message {
+    padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+    border-radius: var(--radius-md, 8px);
+    font-size: var(--text-sm, 0.875rem);
+}
+
+.status-message[role="alert"] {
+    background: var(--color-error-subtle, #fdecea);
+    color: var(--color-error, #d32f2f);
+    border: 1px solid var(--color-error, #d32f2f);
+}
+
+.status-message[role="status"] {
+    background: var(--color-success-subtle, #e8f5e9);
+    color: var(--color-success, #2e7d32);
+    border: 1px solid var(--color-success, #2e7d32);
+}
+
+/* =========================================================================
+   Navigation
+   ====================================================================== */
+
+/* Active nav link. */
+.primary-nav__link--active,
+.primary-nav__link[aria-current="page"] {
+    color: var(--nav-link-active, var(--color-primary));
+    font-weight: var(--font-weight-semibold, 600);
+    border-bottom: 2px solid currentColor;
+}
+
+/* =========================================================================
+   Modals / dialogs
+   ====================================================================== */
+
+[role="dialog"],
+[role="alertdialog"] {
+    /* Trap focus inside — handled by JS FocusTrap. */
+}
+
+/* Overlay backdrop. */
+.modal-overlay {
+    background: var(--overlay-bg, rgb(0 0 0 / 0.6));
+}
+
+/* =========================================================================
+   Reduced motion
+   ====================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* =========================================================================
+   High contrast mode support
+   ====================================================================== */
+
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 3px solid ButtonText;
+    }
+
+    .btn-like.is-active,
+    .btn-favorite.is-active {
+        forced-color-adjust: none;
+    }
+}
