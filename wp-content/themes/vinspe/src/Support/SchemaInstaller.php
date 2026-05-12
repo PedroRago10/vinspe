@@ -16,7 +16,7 @@ namespace Vinspe\Support;
 class SchemaInstaller
 {
     /** Versão atual do schema — incrementar a cada alteração de DDL. */
-    private const SCHEMA_VERSION = '1.0.1';
+    private const SCHEMA_VERSION = '1.0.0';
 
     /**
      * Registra os hooks do WordPress necessários para executar a instalação.
@@ -229,8 +229,8 @@ class SchemaInstaller
             "CREATE TABLE {$prefix}mv_activity (
                 id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
                 actor_id    BIGINT UNSIGNED NOT NULL,
-                action_type ENUM('review_published','list_add','favorited','followed_user') NOT NULL,
-                object_type ENUM('music_video','review','list','user') NOT NULL,
+                action_type ENUM('review_published','playlist_add','favorited','followed_user') NOT NULL,
+                object_type ENUM('music_video','review','playlist','user') NOT NULL,
                 object_id   BIGINT UNSIGNED NOT NULL,
                 target_id   BIGINT UNSIGNED NULL,
                 created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -246,7 +246,7 @@ class SchemaInstaller
             "CREATE TABLE {$prefix}mv_likes (
                 id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
                 user_id     BIGINT UNSIGNED NOT NULL,
-                object_type ENUM('music_video','review','list','playlist') NOT NULL,
+                object_type ENUM('music_video','review','playlist') NOT NULL,
                 object_id   BIGINT UNSIGNED NOT NULL,
                 created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
@@ -276,10 +276,10 @@ class SchemaInstaller
             ) ENGINE=InnoDB {$charset};",
 
             // ----------------------------------------------------------------
-            // 11. mv_lists — Listas personalizadas de usuários
+            // 11. mv_playlists — Playlists de usuários
             // Requirement 5.1
             // ----------------------------------------------------------------
-            "CREATE TABLE {$prefix}mv_lists (
+            "CREATE TABLE {$prefix}mv_playlists (
                 id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
                 user_id       BIGINT UNSIGNED NOT NULL,
                 title         VARCHAR(255) NOT NULL,
@@ -296,18 +296,18 @@ class SchemaInstaller
             ) ENGINE=InnoDB {$charset};",
 
             // ----------------------------------------------------------------
-            // 12. mv_list_items — Itens de listas
+            // 12. mv_playlist_items — Itens de playlists
             // Requirement 5.2
             // ----------------------------------------------------------------
-            "CREATE TABLE {$prefix}mv_list_items (
+            "CREATE TABLE {$prefix}mv_playlist_items (
                 id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-                list_id        BIGINT UNSIGNED NOT NULL,
+                playlist_id    BIGINT UNSIGNED NOT NULL,
                 music_video_id BIGINT UNSIGNED NOT NULL,
                 position       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
                 added_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
-                UNIQUE KEY uq_list_mv (list_id, music_video_id),
-                KEY idx_list_position (list_id, position)
+                UNIQUE KEY uq_playlist_mv (playlist_id, music_video_id),
+                KEY idx_playlist_position (playlist_id, position)
             ) ENGINE=InnoDB {$charset};",
 
             // ----------------------------------------------------------------

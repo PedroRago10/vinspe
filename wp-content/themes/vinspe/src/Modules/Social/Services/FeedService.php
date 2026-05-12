@@ -15,7 +15,7 @@ use Vinspe\Support\PaginatedResult;
  * Responsibilities:
  *  - Persist activity events to mv_activity via ActivityRepository.
  *  - Register WordPress action hooks so domain events (review published,
- *    list add, favorited, followed user) are automatically recorded.
+ *    playlist add, favorited, followed user) are automatically recorded.
  *  - Expose a paginated feed for a given user (events from followed actors).
  *  - Cache feed results for users with more than 500 follows (TTL 5 min).
  *
@@ -143,7 +143,7 @@ class FeedService
      * Hook signatures (must match the do_action() calls in other services):
      *
      *   mvp/review_published  ($userId, $mvId)
-     *   mvp/list_add          ($listId, $mvId, $userId)
+     *   mvp/playlist_add      ($playlistId, $mvId, $userId)
      *   mvp/favorited         ($userId, $mvId)
      *   mvp/followed_user     ($followerId, $followedId)
      *
@@ -166,16 +166,16 @@ class FeedService
             2,
         );
 
-        // A music video was added to a list.
+        // A music video was added to a playlist.
         add_action(
-            'mvp/list_add',
-            function (int $listId, int $mvId, int $userId): void {
+            'mvp/playlist_add',
+            function (int $playlistId, int $mvId, int $userId): void {
                 $this->publish(
                     actorId:    $userId,
-                    actionType: 'list_add',
+                    actionType: 'playlist_add',
                     objectType: 'music_video',
                     objectId:   $mvId,
-                    targetId:   $listId,
+                    targetId:   $playlistId,
                 );
             },
             10,

@@ -41,7 +41,7 @@ require_once $autoloader;
 use Vinspe\Container;
 use Vinspe\Modules\Content\Bootstrap as ContentBootstrap;
 use Vinspe\Modules\Importer\Bootstrap as ImporterBootstrap;
-use Vinspe\Modules\Lists\Bootstrap as ListsBootstrap;
+use Vinspe\Modules\Playlists\Bootstrap as PlaylistsBootstrap;
 use Vinspe\Modules\Reviews\Bootstrap as ReviewsBootstrap;
 use Vinspe\Modules\Social\Bootstrap as SocialBootstrap;
 use Vinspe\Modules\UGC\Bootstrap as UGCBootstrap;
@@ -49,23 +49,14 @@ use Vinspe\Modules\Ads\Bootstrap as AdsBootstrap;
 use Vinspe\Modules\API\Bootstrap as APIBootstrap;
 use Vinspe\Modules\i18n\Bootstrap as I18nBootstrap;
 use Vinspe\Modules\Auth\Bootstrap as AuthBootstrap;
-use Vinspe\Support\AuditLogger;
 use Vinspe\Support\CacheManager;
-use Vinspe\Support\SchemaInstaller;
 
 $container = new Container();
-
-SchemaInstaller::registerHooks();
 
 // Register shared infrastructure singletons.
 $container->singleton(
     CacheManager::class,
     static fn (): CacheManager => new CacheManager(),
-);
-
-$container->singleton(
-    AuditLogger::class,
-    static fn (): AuditLogger => new AuditLogger($GLOBALS['wpdb']),
 );
 
 /**
@@ -81,7 +72,7 @@ $moduleClasses = [
     ImporterBootstrap::class,
     ReviewsBootstrap::class,
     SocialBootstrap::class,
-    ListsBootstrap::class,
+    PlaylistsBootstrap::class,
     UGCBootstrap::class,
     AdsBootstrap::class,
     APIBootstrap::class,
@@ -148,15 +139,23 @@ add_action('wp_enqueue_scripts', static function (): void {
     /** @var array<string, array{file: string, css?: list<string>}> $manifestData */
     $manifestData = json_decode((string) file_get_contents($manifest), true);
 
-    $scriptEntry = $manifestData['assets/src/js/main.js'] ?? $manifestData['js/main.js'] ?? null;
-    $styleEntry  = $manifestData['assets/src/css/main.css'] ?? $manifestData['css/main.css'] ?? null;
-    $styleFile   = $styleEntry['file'] ?? $scriptEntry['css'][0] ?? null;
+    if (!is_array($manifestData)) {
+        return;
+    }
+
+    $mainScript = $manifestData['js/main.js']
+        ?? $manifestData['assets/src/js/main.js']
+        ?? null;
+
+    $mainStyle = $manifestData['css/main.css']
+        ?? $manifestData['assets/src/css/main.css']
+        ?? null;
 
     // Enfileira o JS principal.
-    if (isset($scriptEntry['file'])) {
+    if (isset($mainScript['file'])) {
         wp_enqueue_script(
             'vinspe-main',
-            $themeUri . '/assets/dist/' . $scriptEntry['file'],
+            $themeUri . '/assets/dist/' . $mainScript['file'],
             [],
             null,
             true
@@ -200,6 +199,8 @@ add_action('wp_enqueue_scripts', static function (): void {
     }
 
     // Enfileira o CSS principal.
+    $styleFile = $mainStyle['file'] ?? ($mainScript['css'][0] ?? null);
+
     if ($styleFile !== null) {
         wp_enqueue_style(
             'vinspe-style',

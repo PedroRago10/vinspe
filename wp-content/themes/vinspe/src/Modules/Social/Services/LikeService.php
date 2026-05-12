@@ -7,7 +7,7 @@ namespace Vinspe\Modules\Social\Services;
 use Vinspe\Modules\Social\Repositories\LikeRepository;
 
 /**
- * Handles like/unlike operations on Music_Videos, Reviews and Lists.
+ * Handles like/unlike operations on Music_Videos, Reviews and Playlists.
  *
  * Increments/decrements the denormalized like_count column on the target
  * object table whenever a like is added or removed.
@@ -20,8 +20,7 @@ class LikeService
     private const TABLE_MAP = [
         'music_video' => 'mv_music_videos',
         'review'      => 'mv_reviews',
-        'list'        => 'mv_lists',
-        'playlist'    => 'mv_lists',
+        'playlist'    => 'mv_playlists',
     ];
 
     public function __construct(
@@ -107,7 +106,7 @@ class LikeService
 
         $this->wpdb->query(
             $this->wpdb->prepare(
-                'UPDATE %i SET like_count = like_count + 1 WHERE id = %d',
+                'UPDATE `%i` SET like_count = like_count + 1 WHERE id = %d',
                 $this->wpdb->prefix . $table,
                 $objectId,
             )
@@ -132,7 +131,7 @@ class LikeService
 
         $this->wpdb->query(
             $this->wpdb->prepare(
-                'UPDATE %i SET like_count = GREATEST(like_count - 1, 0) WHERE id = %d',
+                'UPDATE `%i` SET like_count = GREATEST(like_count - 1, 0) WHERE id = %d',
                 $this->wpdb->prefix . $table,
                 $objectId,
             )

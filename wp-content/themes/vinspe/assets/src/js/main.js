@@ -1,12 +1,7 @@
-/**
- * Vinspe — Main JavaScript entry point
+﻿/**
+ * Vinspe main JavaScript entry point
  *
  * ES2022 vanilla JS. No framework dependencies.
- *
- * Requirement 14.2 — Dark mode via prefers-color-scheme + manual toggle.
- * Requirement 14.3 — Persist theme preference.
- * Requirement 14.5 — SPA-like navigation via History API.
- * Requirement 14.6 — Accessibility: ARIA, keyboard navigation.
  */
 
 import '../css/main.css';
@@ -15,69 +10,104 @@ import { initRouter }  from './router.js';
 import { init as initTheme }   from './modules/theme.js';
 import { init as initReviews } from './modules/reviews.js';
 import { init as initSocial }  from './modules/social.js';
+import { init as initLists }   from './modules/lists.js';
 import { init as initPlayer }  from './modules/player.js';
 import { init as initSearch }  from './modules/search.js';
 import { init as initAds }     from './modules/ads.js';
 
-/**
- * Bootstrap all modules once the DOM is ready.
- */
 function bootstrap() {
-    // Theme must be first to avoid flash of wrong theme.
     initTheme();
-
-    // SPA router.
     initRouter();
-
-    // Feature modules.
     initReviews();
     initSocial();
+    initLists();
     initPlayer();
     initSearch();
     initAds();
-
-    // Mobile nav toggle.
     initMobileNav();
-
-    console.debug('[Vinspe] Theme loaded.');
+    initToasts();
 }
 
 /**
- * Wire up the mobile navigation toggle button.
+ * Mobile nav drawer toggle.
+ * Works with the new header.php that has #nav-toggle + #mobile-nav-drawer.
  */
 function initMobileNav() {
-    const toggle = document.getElementById('nav-toggle');
-    const nav    = document.getElementById('primary-nav');
+    const toggle  = /** @type {HTMLButtonElement|null} */ (document.getElementById('nav-toggle'));
+    const drawer  = /** @type {HTMLElement|null} */ (document.getElementById('mobile-nav-drawer'));
+    const overlay = document.querySelector('.mobile-nav-overlay');
 
-    if (!toggle || !nav) return;
+    if (!toggle || !drawer) return;
+
+    const open = () => {
+        drawer.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', window.vinspei18n?.closeNav ?? 'Fechar menu');
+        document.body.style.overflow = 'hidden';
+    };
+
+    const close = () => {
+        drawer.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', window.vinspei18n?.openNav ?? 'Abrir menu');
+        document.body.style.overflow = '';
+    };
 
     toggle.addEventListener('click', () => {
-        const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
-        const newState   = !isExpanded;
-
-        toggle.setAttribute('aria-expanded', newState ? 'true' : 'false');
-        toggle.setAttribute(
-            'aria-label',
-            newState
-                ? (window.vinspei18n?.closeNav ?? 'Fechar menu de navegação')
-                : (window.vinspei18n?.openNav  ?? 'Abrir menu de navegação')
-        );
-        nav.classList.toggle('is-open', newState);
-        nav.setAttribute('aria-hidden', newState ? 'false' : 'true');
+        const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+        isOpen ? close() : open();
     });
 
-    // Close nav on Escape.
+    // Close on Escape
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-            toggle.setAttribute('aria-expanded', 'false');
-            nav.classList.remove('is-open');
-            nav.setAttribute('aria-hidden', 'true');
+            close();
             toggle.focus();
+        }
+    });
+
+    // Close when clicking a nav link inside drawer
+    drawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', close);
+    });
+
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+        if (
+            toggle.getAttribute('aria-expanded') === 'true' &&
+            e.target instanceof Node &&
+            !drawer.contains(e.target) &&
+            !toggle.contains(e.target)
+        ) {
+            close();
         }
     });
 }
 
-// Run on DOMContentLoaded.
+function initToasts() {
+    let region = /** @type {HTMLElement|null} */ (document.querySelector('.toast-region'));
+
+    if (!region) {
+        region = document.createElement('div');
+        region.className = 'toast-region';
+        region.setAttribute('aria-live', 'polite');
+        region.setAttribute('aria-atomic', 'false');
+        document.body.appendChild(region);
+    }
+
+    document.addEventListener('vinspe:toast', (/** @type {CustomEvent} */ event) => {
+        const detail = event.detail ?? {};
+        const toast = document.createElement('div');
+        toast.className = `toast toast--${detail.type ?? 'info'}`;
+        toast.setAttribute('role', detail.type === 'error' ? 'alert' : 'status');
+        toast.textContent = detail.message ?? '';
+        region.appendChild(toast);
+        window.setTimeout(() => toast.remove(), 4200);
+    });
+}
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootstrap);
 } else {

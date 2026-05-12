@@ -19,7 +19,7 @@ Plataforma social de reviews focada em videoclipes musicais, inspirada em Filmow
 - **Review**: Avaliação completa de um Music_Video por um usuário registrado, contendo nota geral e subnotas.
 - **Rating**: Nota numérica de 0 a 10 (com uma casa decimal) atribuída a um Music_Video.
 - **Sub_Rating**: Nota numérica de 0 a 10 para uma dimensão específica de avaliação (direção, fotografia, música, edição, criatividade).
-- **UserList**: Lista personalizada de Music_Videos criada por um usuário para curadoria pessoal.
+- **Playlist**: Lista curada de Music_Videos criada por um usuário.
 - **Activity_Feed**: Fluxo cronológico de ações sociais de usuários seguidos.
 - **IMVDb_API**: API externa em https://imvdb.com/developers/api usada como fonte de dados para importação de videoclipes.
 - **Import_Job**: Processo de importação de dados da IMVDb_API, com log e controle de deduplicação.
@@ -103,11 +103,11 @@ Plataforma social de reviews focada em videoclipes musicais, inspirada em Filmow
 1. WHEN um usuário registrado segue outro usuário, THE Platform SHALL armazenar o relacionamento em Custom_Table (`mv_follows`) com: follower_id, followed_id e timestamp.
 2. WHEN um usuário registrado deixa de seguir outro usuário, THE Platform SHALL remover o registro correspondente da Custom_Table `mv_follows`.
 3. THE Platform SHALL exibir no Activity_Feed do usuário as ações dos usuários que ele segue, ordenadas cronologicamente decrescente, com paginação de 20 itens por página.
-4. THE Activity_Feed SHALL incluir os seguintes tipos de ação: nova Review publicada, Music_Video adicionado a Lista, Music_Video marcado como favorito, novo usuário seguido.
+4. THE Activity_Feed SHALL incluir os seguintes tipos de ação: nova Review publicada, Music_Video adicionado a Playlist, Music_Video marcado como favorito, novo usuário seguido.
 5. THE Platform SHALL armazenar eventos do Activity_Feed em Custom_Table (`mv_activity`) com: actor_id, action_type, object_type, object_id, target_id e timestamp.
-6. WHEN um usuário registrado curte um Music_Video, Review ou Lista, THE Platform SHALL armazenar o like em Custom_Table (`mv_likes`) com: user_id, object_type, object_id e timestamp.
+6. WHEN um usuário registrado curte um Music_Video, Review ou Playlist, THE Platform SHALL armazenar o like em Custom_Table (`mv_likes`) com: user_id, object_type, object_id e timestamp.
 7. WHEN um usuário registrado remove um like, THE Platform SHALL remover o registro correspondente da Custom_Table `mv_likes`.
-8. THE Platform SHALL exibir o total de likes de cada objeto (Music_Video, Review, Lista) em tempo real a partir de campo desnormalizado atualizado a cada like/unlike.
+8. THE Platform SHALL exibir o total de likes de cada objeto (Music_Video, Review, Playlist) em tempo real a partir de campo desnormalizado atualizado a cada like/unlike.
 9. WHEN um usuário registrado publica um comentário em um Music_Video ou Review, THE Platform SHALL armazenar o comentário em Custom_Table (`mv_comments`) com: user_id, object_type, object_id, parent_comment_id (para respostas), texto, status e timestamps.
 10. THE Platform SHALL suportar comentários aninhados com profundidade máxima de 2 níveis (comentário e resposta direta).
 11. IF um comentário contiver conteúdo marcado como spam pelo sistema de moderação, THEN THE Platform SHALL ocultar o comentário e notificar o Moderator para revisão.
@@ -115,20 +115,20 @@ Plataforma social de reviews focada em videoclipes musicais, inspirada em Filmow
 
 ---
 
-### Requirement 5: Listas Personalizadas e Favoritos
+### Requirement 5: Playlists e Favoritos
 
-**User Story:** Como usuário registrado, quero criar listas personalizadas de videoclipes e marcar favoritos, para que eu possa organizar e compartilhar minha coleção pessoal.
+**User Story:** Como usuário registrado, quero criar playlists de videoclipes e marcar favoritos, para que eu possa organizar e compartilhar minha coleção pessoal.
 
 #### Acceptance Criteria
 
-1. WHEN um usuário registrado cria uma Lista, THE Platform SHALL armazenar a Lista em Custom_Table (`mv_lists`) com: user_id, título, descrição, visibilidade (pública/privada), thumbnail e timestamps.
-2. THE Platform SHALL armazenar os itens de cada Lista em Custom_Table (`mv_list_items`) com: list_id, music_video_id, posição e timestamp de adição.
-3. WHEN um usuário adiciona um Music_Video a uma Lista, THE Platform SHALL verificar se o Music_Video já está na Lista e, se estiver, rejeitar a adição com mensagem de erro.
-4. THE Platform SHALL permitir que o usuário reordene os itens de uma Lista, atualizando o campo de posição na Custom_Table `mv_list_items`.
+1. WHEN um usuário registrado cria uma Playlist, THE Platform SHALL armazenar a Playlist em Custom_Table (`mv_playlists`) com: user_id, título, descrição, visibilidade (pública/privada), thumbnail e timestamps.
+2. THE Platform SHALL armazenar os itens de cada Playlist em Custom_Table (`mv_playlist_items`) com: playlist_id, music_video_id, posição e timestamp de adição.
+3. WHEN um usuário adiciona um Music_Video a uma Playlist, THE Platform SHALL verificar se o Music_Video já está na Playlist e, se estiver, rejeitar a adição com mensagem de erro.
+4. THE Platform SHALL permitir que o usuário reordene os itens de uma Playlist, atualizando o campo de posição na Custom_Table `mv_playlist_items`.
 5. WHEN um usuário marca um Music_Video como favorito, THE Platform SHALL armazenar o favorito em Custom_Table (`mv_favorites`) com: user_id, music_video_id e timestamp.
 6. THE Platform SHALL exibir a lista de favoritos do usuário ordenada por data de adição decrescente, com paginação de 20 itens por página.
-7. WHERE a visibilidade da Lista é pública, THE Platform SHALL indexar a Lista para descoberta por outros usuários e motores de busca.
-8. WHERE a visibilidade da Lista é privada, THE Platform SHALL restringir o acesso exclusivamente ao usuário proprietário.
+7. WHERE a visibilidade da Playlist é pública, THE Platform SHALL indexar a Playlist para descoberta por outros usuários e motores de busca.
+8. WHERE a visibilidade da Playlist é privada, THE Platform SHALL restringir o acesso exclusivamente ao usuário proprietário.
 
 ---
 
@@ -189,7 +189,7 @@ Plataforma social de reviews focada em videoclipes musicais, inspirada em Filmow
 
 #### Acceptance Criteria
 
-1. THE REST_API SHALL expor endpoints versionados sob o prefixo `/wp-json/mvp/v1/` para todas as entidades públicas: music_videos, artists, directors, studios, genres, tags e lists.
+1. THE REST_API SHALL expor endpoints versionados sob o prefixo `/wp-json/mvp/v1/` para todas as entidades públicas: music_videos, artists, directors, studios, genres, tags e playlists.
 2. THE REST_API SHALL retornar respostas no formato JSON com estrutura consistente contendo: `data`, `meta` (paginação) e `errors` (quando aplicável).
 3. WHEN uma requisição é feita a um endpoint de listagem, THE REST_API SHALL suportar os parâmetros de paginação `page` e `per_page` (máximo 100 itens por página).
 4. THE REST_API SHALL suportar filtragem por Genre, Country, Artist, Director, ano de lançamento e Rating mínimo nos endpoints de listagem de Music_Videos.
@@ -258,7 +258,7 @@ Plataforma social de reviews focada em videoclipes musicais, inspirada em Filmow
 
 #### Acceptance Criteria
 
-1. THE Platform SHALL organizar o código em módulos independentes por domínio: `Content`, `Importer`, `Reviews`, `Social`, `Lists`, `UGC`, `Ads`, `API`, `i18n`, `Auth`, cada um com suas próprias classes de repositório, serviço e controlador.
+1. THE Platform SHALL organizar o código em módulos independentes por domínio: `Content`, `Importer`, `Reviews`, `Social`, `UGC`, `Ads`, `API`, `i18n`, `Auth`, cada um com suas próprias classes de repositório, serviço e controlador.
 2. THE Platform SHALL centralizar regras de negócio em classes de serviço (`*Service`) que não dependem diretamente de funções globais do WordPress, permitindo teste unitário isolado.
 3. THE Platform SHALL utilizar classes de repositório (`*Repository`) como única camada de acesso ao banco de dados, encapsulando todas as queries SQL customizadas.
 4. THE Platform SHALL registrar CPTs, taxonomias, endpoints de REST_API e hooks do WordPress em classes de bootstrap por módulo, separando configuração de lógica de negócio.

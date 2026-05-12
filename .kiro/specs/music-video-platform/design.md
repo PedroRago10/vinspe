@@ -104,7 +104,7 @@ graph LR
     API --> Content
     API --> Reviews
     API --> Social
-    API --> Lists
+    API --> Playlists
     Reviews --> Content
     Social --> Content
     Social --> Reviews
@@ -390,7 +390,7 @@ src/Modules/Ads/
 | Activity | `mv_activity` | Append-only, alto volume, queries por follower |
 | Like | `mv_likes` | Alta frequência, queries de contagem |
 | Comment | `mv_comments` | Estrutura aninhada, moderação, sem necessidade de WP comments |
-| UserList | `mv_lists` + `mv_list_items` | Dados do usuário, reordenação, sem necessidade de admin WP |
+| Playlist | `mv_playlists` + `mv_playlist_items` | Dados do usuário, reordenação, sem necessidade de admin WP |
 | Favorite | `mv_favorites` | Simples, alta frequência |
 | UGC Contribution | `mv_contributions` | Workflow de moderação, payload JSON |
 | Video Embed | `mv_video_embeds` | Múltiplos por MV, validação de provider |
@@ -565,8 +565,8 @@ CREATE TABLE mv_follows (
 CREATE TABLE mv_activity (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     actor_id        BIGINT UNSIGNED NOT NULL,
-    action_type     ENUM('review_published','list_add','favorited','followed_user') NOT NULL,
-    object_type     ENUM('music_video','review','list','user') NOT NULL,
+    action_type     ENUM('review_published','playlist_add','favorited','followed_user') NOT NULL,
+    object_type     ENUM('music_video','review','playlist','user') NOT NULL,
     object_id       BIGINT UNSIGNED NOT NULL,
     target_id       BIGINT UNSIGNED NULL,              -- ex: user seguido
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -583,7 +583,7 @@ CREATE TABLE mv_activity (
 CREATE TABLE mv_likes (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id         BIGINT UNSIGNED NOT NULL,
-    object_type     ENUM('music_video','review','list') NOT NULL,
+    object_type     ENUM('music_video','review','playlist') NOT NULL,
     object_id       BIGINT UNSIGNED NOT NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -616,10 +616,10 @@ CREATE TABLE mv_comments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-#### `mv_lists` e `mv_list_items`
+#### `mv_playlists` e `mv_playlist_items`
 
 ```sql
-CREATE TABLE mv_lists (
+CREATE TABLE mv_playlists (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id         BIGINT UNSIGNED NOT NULL,
     title           VARCHAR(255) NOT NULL,
@@ -633,20 +633,20 @@ CREATE TABLE mv_lists (
     PRIMARY KEY (id),
     KEY idx_user_visibility (user_id, visibility),
     KEY idx_visibility_created (visibility, created_at),
-    CONSTRAINT fk_list_user FOREIGN KEY (user_id) REFERENCES wp_users (ID) ON DELETE CASCADE
+    CONSTRAINT fk_pl_user FOREIGN KEY (user_id) REFERENCES wp_users (ID) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE mv_list_items (
+CREATE TABLE mv_playlist_items (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    list_id         BIGINT UNSIGNED NOT NULL,
+    playlist_id     BIGINT UNSIGNED NOT NULL,
     music_video_id  BIGINT UNSIGNED NOT NULL,
     position        SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     added_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_list_mv (list_id, music_video_id),
-    KEY idx_list_position (list_id, position),
-    CONSTRAINT fk_li_list FOREIGN KEY (list_id) REFERENCES mv_lists (id) ON DELETE CASCADE,
-    CONSTRAINT fk_li_mv FOREIGN KEY (music_video_id) REFERENCES mv_music_videos (id) ON DELETE CASCADE
+    UNIQUE KEY uq_playlist_mv (playlist_id, music_video_id),
+    KEY idx_playlist_position (playlist_id, position),
+    CONSTRAINT fk_pli_playlist FOREIGN KEY (playlist_id) REFERENCES mv_playlists (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pli_mv FOREIGN KEY (music_video_id) REFERENCES mv_music_videos (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
@@ -1249,7 +1249,7 @@ class LikeService {
         match($objectType) {
             'music_video' => $this->mvRepo->incrementLikeCount($objectId),
             'review'      => $this->reviewRepo->incrementLikeCount($objectId),
-            'list'        => $this->listRepo->incrementLikeCount($objectId),
+            'playlist'    => $this->playlistRepo->incrementLikeCount($objectId),
         };
     }
 }
@@ -1301,7 +1301,7 @@ class UserProfileService {
             reviewCount:    $this->reviewRepo->countByUser($userId),
             followerCount:  $this->followRepo->countFollowers($userId),
             followingCount: $this->followRepo->countFollowing($userId),
-            publicLists:    $this->listRepo->findPublicByUser($userId, limit: 5),
+            publicPlaylists:$this->playlistRepo->findPublicByUser($userId, limit: 5),
             recentActivity: $this->activityRepo->findByActor($userId, limit: 10),
         );
     }
@@ -1450,10 +1450,10 @@ Todos os endpoints são registrados via `register_rest_route('mvp/v1', ...)` no 
 | GET | `/mvp/v1/users/{id}/feed` | Feed de atividade | Autenticado |
 | POST | `/mvp/v1/users/{id}/follow` | Seguir usuário | Autenticado |
 | DELETE | `/mvp/v1/users/{id}/follow` | Deixar de seguir | Autenticado |
-| GET | `/mvp/v1/lists` | Listagem de listas públicas | Pública |
-| GET | `/mvp/v1/lists/{id}` | Detalhe de lista | Pública/Autenticado |
-| POST | `/mvp/v1/lists` | Criar lista | Autenticado |
-| PUT | `/mvp/v1/lists/{id}` | Editar lista | Autenticado |
+| GET | `/mvp/v1/playlists` | Listagem de playlists públicas | Pública |
+| GET | `/mvp/v1/playlists/{id}` | Detalhe de playlist | Pública/Autenticado |
+| POST | `/mvp/v1/playlists` | Criar playlist | Autenticado |
+| PUT | `/mvp/v1/playlists/{id}` | Editar playlist | Autenticado |
 
 #### Taxonomias
 
@@ -2305,19 +2305,17 @@ wp-content/themes/music-video-platform/
 │       │       ├── ActivityDTO.php
 │       │       ├── CommentDTO.php
 │       │       └── UserProfileDTO.php
-│       ├── Lists/
+│       ├── Playlists/
 │       │   ├── Bootstrap.php
 │       │   ├── Controllers/
-│       │   │   └── UserListRestController.php
+│       │   │   └── PlaylistRestController.php
 │       │   ├── Services/
-│       │   │   ├── UserListService.php
-│       │   │   └── FavoriteService.php
+│       │   │   └── PlaylistService.php
 │       │   ├── Repositories/
-│       │   │   ├── UserListRepository.php
-│       │   │   ├── UserListItemRepository.php
-│       │   │   └── FavoriteRepository.php
+│       │   │   ├── PlaylistRepository.php
+│       │   │   └── PlaylistItemRepository.php
 │       │   └── Models/
-│       │       └── UserListDTO.php
+│       │       └── PlaylistDTO.php
 │       ├── UGC/
 │       │   ├── Bootstrap.php
 │       │   ├── Controllers/
@@ -2387,7 +2385,7 @@ wp-content/themes/music-video-platform/
 │   │   ├── listings.php
 │   │   ├── rankings.php
 │   │   ├── user-profile.php
-│   │   ├── list-detail.php
+│   │   ├── playlist-detail.php
 │   │   └── search-results.php
 │   └── admin/
 │       ├── import-dashboard.php
@@ -2564,7 +2562,7 @@ Antes de listar as propriedades finais, identificamos e consolidamos redundânci
 
 ### Property 12: Invariante de Contagem Desnormalizada de Likes
 
-*Para qualquer* objeto (Music_Video, Review ou Lista), após qualquer sequência de operações de like e unlike por diferentes usuários, o campo `like_count` desnormalizado deve ser sempre igual a `COUNT(*)` em `mv_likes` para aquele `(object_type, object_id)`.
+*Para qualquer* objeto (Music_Video, Review ou Playlist), após qualquer sequência de operações de like e unlike por diferentes usuários, o campo `like_count` desnormalizado deve ser sempre igual a `COUNT(*)` em `mv_likes` para aquele `(object_type, object_id)`.
 
 **Validates: Requirements 4.6, 4.7, 4.8**
 
@@ -2578,9 +2576,9 @@ Antes de listar as propriedades finais, identificamos e consolidamos redundânci
 
 ---
 
-### Property 14: Unicidade de Item em Lista
+### Property 14: Unicidade de Item em Playlist
 
-*Para qualquer* par `(list_id, music_video_id)` já presente em `mv_list_items`, a tentativa de adicionar o mesmo `music_video_id` à mesma lista deve ser rejeitada com mensagem de erro.
+*Para qualquer* par `(playlist_id, music_video_id)` já presente em `mv_playlist_items`, a tentativa de adicionar o mesmo `music_video_id` à mesma playlist deve ser rejeitada com mensagem de erro.
 
 **Validates: Requirements 5.3**
 

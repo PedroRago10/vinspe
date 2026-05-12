@@ -127,12 +127,12 @@ if (!empty($embeds)) {
                         </button>
                         <button
                             type="button"
-                            class="btn btn--outline btn-playlist-add"
+                            class="btn btn--outline btn-list-add"
                             data-mv-id="<?php echo esc_attr((string) ($mv->id ?? '')); ?>"
-                            aria-label="<?php esc_attr_e('Adicionar a uma playlist', 'vinspe'); ?>"
+                            aria-label="<?php esc_attr_e('Adicionar a uma lista', 'vinspe'); ?>"
                             aria-haspopup="dialog"
                         >
-                            <?php esc_html_e('+ Playlist', 'vinspe'); ?>
+                            <?php esc_html_e('+ Lista', 'vinspe'); ?>
                         </button>
                     </div>
                 </div>

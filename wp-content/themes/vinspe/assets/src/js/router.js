@@ -70,7 +70,6 @@ export async function navigate(url, pushState = true) {
         if (err instanceof DOMException && err.name === 'AbortError') {
             return; // Navigation was superseded — not an error.
         }
-        console.error('[Router] Navigation failed:', err);
         // Fall back to a full page load.
         window.location.href = url;
     } finally {

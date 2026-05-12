@@ -14,6 +14,7 @@
 
 import { apiPost, apiPut, apiDelete } from '../utils/api.js';
 import { dispatch } from '../router.js';
+import { t } from '../utils/i18n.js';
 
 /**
  * Initialise the interactive star-rating widget.
@@ -122,13 +123,13 @@ async function submitReview(form) {
             ? await apiPut(`/reviews/${reviewId}`, payload)
             : await apiPost(`/music-videos/${mvId}/reviews`, payload);
 
-        setStatus(window.vinspei18n?.reviewSaved ?? 'Avaliação salva com sucesso!');
+        setStatus(t('reviewSaved', 'Avaliação salva com sucesso!'));
         dispatch('vinspe:review:saved', { review: result.data });
         form.reset();
 
     } catch (err) {
         const msg = /** @type {any} */ (err)?.body?.errors?.[0]?.message
-            ?? (window.vinspei18n?.reviewError ?? 'Erro ao salvar avaliação. Tente novamente.');
+            ?? t('reviewError', 'Erro ao salvar avaliação. Tente novamente.');
         setStatus(msg, true);
     } finally {
         if (submitBtn) {
@@ -169,7 +170,7 @@ async function toggleLike(btn) {
         if (countEl) countEl.textContent = String(newCount);
 
     } catch (err) {
-        console.error('[Reviews] Like toggle failed:', err);
+        dispatch('vinspe:toast', { message: err.message, type: 'error' });
     } finally {
         btn.disabled = false;
     }
@@ -183,7 +184,8 @@ export function init() {
     // Review forms.
     document.addEventListener('submit', (e) => {
         const form = /** @type {HTMLFormElement|null} */ (
-            (e.target instanceof HTMLFormElement && e.target.classList.contains('review-form'))
+            (e.target instanceof HTMLFormElement
+                && (e.target.classList.contains('review-form') || e.target.classList.contains('review-composer__form')))
                 ? e.target
                 : null
         );

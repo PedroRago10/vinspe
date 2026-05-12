@@ -13,6 +13,7 @@ wp-content/themes/vinspe/vendor/
 wp-content/themes/vinspe/composer.phar
 
 # Test/build caches
+wp-content/themes/vinspe/assets/dist/
 wp-content/themes/vinspe/.phpunit.result.cache
 wp-content/themes/vinspe/tests/coverage/
 wp-content/themes/vinspe/.phpunit.cache/

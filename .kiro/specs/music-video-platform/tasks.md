@@ -22,7 +22,7 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
     - Implementar metodo install() que executa todos os CREATE TABLE usando dbDelta()
     - Criar todas as custom tables: mv_music_videos, mv_relationships, mv_countries, mv_music_video_countries
     - Criar tabelas: mv_reviews, mv_reviews_history, mv_follows, mv_activity, mv_likes, mv_comments
-    - Criar tabelas: mv_lists, mv_list_items, mv_favorites, mv_video_embeds, mv_contributions, mv_entity_history
+    - Criar tabelas: mv_playlists, mv_playlist_items, mv_favorites, mv_video_embeds, mv_contributions, mv_entity_history
     - Criar tabelas: mv_ad_campaigns, mv_ad_creatives, mv_ad_impressions, mv_ad_clicks
     - Criar tabelas: mv_import_jobs, mv_import_logs, mv_imvdb_map, mv_login_attempts, mv_audit_log
     - Registrar hook register_activation_hook para executar SchemaInstaller::install()
@@ -179,7 +179,7 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
 
   - [x] 6.5 Implementar Social/Services/FeedService.php e UserProfileService.php
     - FeedService: publish(actorId, actionType, objectType, objectId, targetId) - insere em mv_activity
-    - FeedService: registrar listeners para hooks mvp/review_published, mvp/list_add, mvp/favorited, mvp/followed_user
+    - FeedService: registrar listeners para hooks mvp/review_published, mvp/playlist_add, mvp/favorited, mvp/followed_user
     - UserProfileService: getProfile(userId) agregando dados de multiplos repositorios
     - _Requirements: 4.3, 4.4, 4.5, 4.12_
 
@@ -209,38 +209,38 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
 - [x] 7. Checkpoint - Verificar modulos Reviews e Social
   - Garantir que todos os testes passam, perguntar ao usuario se houver duvidas.
 
-- [x] 8. Modulo Lists: Listas Personalizadas e Favoritos
-  - [x] 8.1 Implementar Lists/Repositories (UserListRepository, UserListItemRepository)
-    - UserListRepository: findById, findPublicByUser, findAll (publicas), save, delete
-    - UserListItemRepository: findByList (ordenado por position), insert, delete, updatePositions
-    - Verificar unicidade de (list_id, music_video_id) antes de inserir
+- [x] 8. Modulo Playlists e Favoritos
+  - [x] 8.1 Implementar Playlists/Repositories (PlaylistRepository, PlaylistItemRepository)
+    - PlaylistRepository: findById, findPublicByUser, findAll (publicas), save, delete
+    - PlaylistItemRepository: findByPlaylist (ordenado por position), insert, delete, updatePositions
+    - Verificar unicidade de (playlist_id, music_video_id) antes de inserir
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-  - [x] 8.2 Implementar Lists/Services/UserListService.php
-    - Implementar create(userId, title, description, visibility): cria lista em mv_lists
-    - Implementar addItem(listId, mvId, userId): verifica duplicidade, insere em mv_list_items
-    - Implementar reorder(listId, orderedMvIds, userId): atualiza campo position
-    - Implementar delete(listId, userId): remove lista e itens em cascata
-    - Disparar hook mvp/list_add apos addItem bem-sucedido
+  - [x] 8.2 Implementar Playlists/Services/PlaylistService.php
+    - Implementar create(userId, title, description, visibility): cria playlist em mv_playlists
+    - Implementar addItem(playlistId, mvId, userId): verifica duplicidade, insere em mv_playlist_items
+    - Implementar reorder(playlistId, orderedMvIds, userId): atualiza campo position
+    - Implementar delete(playlistId, userId): remove playlist e itens em cascata
+    - Disparar hook mvp/playlist_add apos addItem bem-sucedido
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.7, 5.8_
 
-  - [x] 8.3 Implementar logica de favoritos em Lists/Services/FavoriteService.php
+  - [x] 8.3 Implementar logica de favoritos em Content/Services ou Playlists/Services
     - Implementar addFavorite(userId, mvId): insere em mv_favorites, dispara hook mvp/favorited
     - Implementar removeFavorite(userId, mvId): remove de mv_favorites
     - Implementar getFavorites(userId, page): retorna lista paginada ordenada por added_at DESC
     - _Requirements: 5.5, 5.6_
 
-  - [x] 8.4 Implementar Lists/Controllers/UserListRestController.php
-    - Registrar GET /mvp/v1/lists (publico), GET /mvp/v1/lists/{id} (publico/autenticado)
-    - Registrar POST /mvp/v1/lists, PUT /mvp/v1/lists/{id} (autenticado)
+  - [x] 8.4 Implementar Playlists/Controllers/PlaylistRestController.php
+    - Registrar GET /mvp/v1/playlists (publico), GET /mvp/v1/playlists/{id} (publico/autenticado)
+    - Registrar POST /mvp/v1/playlists, PUT /mvp/v1/playlists/{id} (autenticado)
     - Verificar visibilidade privada: retornar HTTP 403 para usuarios nao-proprietarios
     - _Requirements: 5.7, 5.8, 9.1, 9.2_
 
-  - [x] 8.5 Escrever property test para unicidade de item em lista
-    - **Property 14: Unicidade de Item em Lista**
+  - [x] 8.5 Escrever property test para unicidade de item em playlist
+    - **Property 14: Unicidade de Item em Playlist**
     - **Validates: Requirements 5.3**
 
-  - [x] 8.6 Escrever testes unitarios para UserListService
+  - [x] 8.6 Escrever testes unitarios para PlaylistService
     - Testar addItem com duplicidade
     - Testar reorder com posicoes validas
     - Testar visibilidade privada
@@ -304,7 +304,7 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
     - Testar external_id valido e invalido para YouTube e Vimeo
     - _Requirements: 7.2, 13.7_
 
-- [x] 11. Checkpoint - Verificar modulos Lists, UGC e Embeds
+- [x] 11. Checkpoint - Verificar modulos Playlists, UGC e Embeds
   - Garantir que todos os testes passam, perguntar ao usuario se houver duvidas.
 
 - [x] 12. Modulo Ads: campanhas e rastreamento
@@ -539,7 +539,7 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
 
   - [x] 20.2 Implementar templates PHP principais
     - Criar templates/partials/: header.php, footer.php, nav.php, music-video-card.php, artist-card.php, review-card.php, rating-stars.php, ad-slot.php
-    - Criar templates/pages/: home.php, music-video-detail.php, artist-detail.php, listings.php, rankings.php, user-profile.php, list-detail.php, search-results.php
+    - Criar templates/pages/: home.php, music-video-detail.php, artist-detail.php, listings.php, rankings.php, user-profile.php, playlist-detail.php, search-results.php
     - Criar templates/admin/: import-dashboard.php, ad-campaigns.php
     - Usar elemento picture com source WebP e img fallback JPEG/PNG com loading="lazy"
     - _Requirements: 14.1, 14.5, 14.7_
@@ -565,8 +565,8 @@ Implementacao modular da plataforma social de reviews de videoclipes musicais so
 
   - [x] 21.2 Verificar integracao entre modulos
     - Confirmar que ReviewService dispara hook mvp/review_published e FeedService o escuta
-    - Confirmar que UserListService dispara mvp/list_add e FeedService o escuta
-    - Confirmar que LikeService atualiza like_count desnormalizado em MV, Review e Lista
+    - Confirmar que PlaylistService dispara mvp/playlist_add e FeedService o escuta
+    - Confirmar que LikeService atualiza like_count desnormalizado em MV, Review e Playlist
     - Confirmar que ModerationService chama AuditLogger em approve e reject
     - _Requirements: 4.4, 4.8, 12.7_
 

@@ -63,6 +63,45 @@ function activateEmbed(wrapper) {
 }
 
 /**
+ * Mount the hero player iframe after the custom facade is clicked.
+ *
+ * @param {HTMLElement} player
+ */
+function activateHeroPlayer(player) {
+    if (player.classList.contains('review-studio-player--playing')) return;
+
+    const url = player.dataset.embedSrc ?? '';
+    if (!url) return;
+
+    const iframe = document.createElement('iframe');
+    iframe.src = url;
+    iframe.title = player.dataset.embedTitle ?? 'Videoclipe em destaque';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.className = 'review-studio-player__iframe';
+    iframe.setAttribute('loading', 'eager');
+
+    const announcer = document.createElement('span');
+    announcer.className = 'sr-only';
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.textContent = window.vinspei18n?.videoPlaying ?? 'Reproduzindo video...';
+
+    player.classList.add('review-studio-player--is-loading');
+    player.appendChild(iframe);
+    player.appendChild(announcer);
+
+    iframe.addEventListener('load', () => {
+        player.classList.remove('review-studio-player--is-loading');
+        player.classList.add('review-studio-player--playing');
+    }, { once: true });
+
+    window.setTimeout(() => {
+        player.classList.remove('review-studio-player--is-loading');
+        player.classList.add('review-studio-player--playing');
+    }, 1200);
+}
+
+/**
  * Initialise lazy embed wrappers.
  *
  * Looks for `.embed-lazy` elements with `data-provider` and `data-external-id`.
@@ -73,6 +112,15 @@ export function init() {
         const wrapper = e.target.closest('.embed-lazy');
         if (wrapper instanceof HTMLElement) {
             activateEmbed(wrapper);
+            return;
+        }
+
+        const heroTrigger = e.target.closest('[data-hero-play], [data-hero-player]');
+        if (heroTrigger instanceof HTMLElement) {
+            const player = heroTrigger.closest('[data-hero-player]');
+            if (player instanceof HTMLElement) {
+                activateHeroPlayer(player);
+            }
         }
     });
 
@@ -83,6 +131,16 @@ export function init() {
         if (wrapper instanceof HTMLElement) {
             e.preventDefault();
             activateEmbed(wrapper);
+            return;
+        }
+
+        const heroTrigger = e.target.closest('[data-hero-play]');
+        if (heroTrigger instanceof HTMLElement) {
+            const player = heroTrigger.closest('[data-hero-player]');
+            if (player instanceof HTMLElement) {
+                e.preventDefault();
+                activateHeroPlayer(player);
+            }
         }
     });
 

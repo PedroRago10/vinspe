@@ -104,10 +104,8 @@ function attachAutocomplete(input, listbox) {
                 const result = await apiGet('/search/suggestions', { q: query, limit: 8 }, currentRequest.signal);
                 renderSuggestions(listbox, result.data ?? [], input);
                 activeIndex = -1;
-            } catch (err) {
-                if (/** @type {any} */ (err)?.name !== 'AbortError') {
-                    console.warn('[Search] Autocomplete failed:', err);
-                }
+            } catch {
+                return;
             }
         }, DEBOUNCE_MS);
     });

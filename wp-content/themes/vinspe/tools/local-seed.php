@@ -29,7 +29,7 @@ function vinspe_seed_fail(string $message): void
     exit(1);
 }
 
-function vinspe_seed_user(string $login, string $email, string $displayName, string $role): int
+function vinspe_seed_user(string $login, string $email, string $displayName, string $role, string $avatarUrl = ''): int
 {
     $userId = username_exists($login);
 
@@ -56,6 +56,9 @@ function vinspe_seed_user(string $login, string $email, string $displayName, str
 
     update_user_meta((int) $userId, 'description', "Vinspe local seed profile for {$displayName}.");
     update_user_meta((int) $userId, 'vinspe_theme', $login === 'vinspe_curator' ? 'dark' : 'light');
+    if ($avatarUrl !== '') {
+        update_user_meta((int) $userId, 'vinspe_avatar_url', $avatarUrl);
+    }
 
     return (int) $userId;
 }
@@ -394,9 +397,10 @@ function vinspe_seed_ad(string $title, string $advertiser, string $position, str
 }
 
 $users = [
-    'curator' => vinspe_seed_user('vinspe_curator', 'curator@example.test', 'Marina Curator', 'author'),
-    'viewer'  => vinspe_seed_user('vinspe_viewer', 'viewer@example.test', 'Leo Viewer', 'subscriber'),
-    'editor'  => vinspe_seed_user('vinspe_editor', 'editor@example.test', 'Rafa Editor', 'editor'),
+    'curator' => vinspe_seed_user('vinspe_curator', 'maria@example.test', 'Maria', 'author', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80'),
+    'viewer'  => vinspe_seed_user('vinspe_viewer', 'joao@example.test', 'Joao', 'subscriber', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&h=160&q=80'),
+    'editor'  => vinspe_seed_user('vinspe_editor', 'ana@example.test', 'Ana', 'editor', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80'),
+    'guest'   => vinspe_seed_user('vinspe_pedro', 'pedro@example.test', 'Pedro', 'subscriber', 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=160&h=160&q=80'),
 ];
 
 $artists = [
@@ -640,12 +644,45 @@ foreach ($videos as $video) {
 
 $allMvIds = array_map(static fn(array $item): int => (int) $item['mv_id'], array_values($videos));
 
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$prefix}mv_list_items WHERE list_id IN (SELECT id FROM {$prefix}mv_lists WHERE title = %s)",
+    'Visual Landmarks',
+));
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$prefix}mv_lists WHERE title = %s",
+    'Visual Landmarks',
+));
+
 $publicListId = vinspe_seed_list(
     $users['curator'],
-    'Visual Landmarks',
-    'Videos that changed the visual language of pop and hip hop.',
+    'Melhores coreografias dos anos 2000',
+    'Clipes em que corpo, camera e montagem viram linguagem visual.',
     'public',
     [$videos['beyonce-formation']['mv_id'], $videos['childish-gambino-this-is-america']['mv_id'], $videos['a-ha-take-on-me']['mv_id']],
+);
+
+$vmaListId = vinspe_seed_list(
+    $users['viewer'],
+    'Clipes indicados ao VMA',
+    'Uma curadoria de videos que dominaram conversa, premio e cultura pop.',
+    'public',
+    [$videos['lady-gaga-bad-romance']['mv_id'], $videos['beyonce-formation']['mv_id'], $videos['kendrick-lamar-humble']['mv_id']],
+);
+
+$directionListId = vinspe_seed_list(
+    $users['editor'],
+    'Direcao impecavel',
+    'Quando poucos minutos parecem uma aula de mise-en-scene pop.',
+    'public',
+    [$videos['childish-gambino-this-is-america']['mv_id'], $videos['kendrick-lamar-humble']['mv_id'], $videos['lady-gaga-bad-romance']['mv_id']],
+);
+
+$shortFilmListId = vinspe_seed_list(
+    $users['guest'],
+    'Videoclipes que parecem curta-metragem',
+    'Narrativa, atmosfera e personagem sem desperdiçar um frame.',
+    'public',
+    [$videos['a-ha-take-on-me']['mv_id'], $videos['beyonce-formation']['mv_id'], $videos['anitta-envolver']['mv_id']],
 );
 
 $privateListId = vinspe_seed_list(
@@ -708,6 +745,13 @@ $wpdb->insert($prefix . 'mv_activity', [
     'object_type' => 'list',
     'object_id' => $publicListId,
     'target_id' => $videos['childish-gambino-this-is-america']['mv_id'],
+]);
+$wpdb->insert($prefix . 'mv_activity', [
+    'actor_id' => $users['editor'],
+    'action_type' => 'list_add',
+    'object_type' => 'list',
+    'object_id' => $directionListId,
+    'target_id' => $videos['kendrick-lamar-humble']['mv_id'],
 ]);
 
 $wpdb->query("DELETE FROM {$prefix}mv_comments WHERE user_id IN ({$seedUserIds})");
@@ -775,6 +819,7 @@ $summary = [
     'music_videos' => count($videos),
     'reviews' => count($reviewIds),
     'public_list_id' => $publicListId,
+    'extra_public_lists' => [$vmaListId, $directionListId, $shortFilmListId],
     'private_list_id' => $privateListId,
     'ad_creatives' => [$creativeTop, $creativeSide],
     'imvdb_key_configured' => (get_option('mvp_imvdb_api_key', '') !== '') || (getenv('IMVDB_APP_KEY') !== false && getenv('IMVDB_APP_KEY') !== ''),

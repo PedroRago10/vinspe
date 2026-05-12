@@ -75,9 +75,8 @@ async function persistTheme(theme) {
     if (window.vinspeCfg?.isLoggedIn) {
         try {
             await apiPost('/users/me/preferences', { theme });
-        } catch (err) {
-            // Non-critical — localStorage is the fallback.
-            console.warn('[ThemeManager] Could not persist theme to profile:', err);
+        } catch {
+            return;
         }
     }
 }
