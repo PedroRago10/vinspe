@@ -6,7 +6,7 @@ if (!isset($item)) {
     return;
 }
 
-$actor = (string) ($item->actor_name ?? __('Alguem', 'vinspe'));
+$actor = (string) ($item->actor_name ?? __('Alguém', 'vinspe'));
 $action = (string) ($item->action_label ?? $item->action_type ?? '');
 $object = (string) ($item->object_title ?? '');
 $objectUrl = (string) ($item->object_url ?? '#');
@@ -25,13 +25,13 @@ if ($timeRaw !== '') {
             $timeDisplay = __('agora', 'vinspe');
         } elseif ($diff < 3600) {
             $minutes = (int) floor($diff / 60);
-            $timeDisplay = sprintf(_n('%dm atras', '%dm atras', $minutes, 'vinspe'), $minutes);
+            $timeDisplay = sprintf(_n('%dm atrás', '%dm atrás', $minutes, 'vinspe'), $minutes);
         } elseif ($diff < 86400) {
             $hours = (int) floor($diff / 3600);
-            $timeDisplay = sprintf(_n('%dh atras', '%dh atras', $hours, 'vinspe'), $hours);
+            $timeDisplay = sprintf(_n('%dh atrás', '%dh atrás', $hours, 'vinspe'), $hours);
         } else {
             $days = (int) floor($diff / 86400);
-            $timeDisplay = sprintf(_n('%dd atras', '%dd atras', $days, 'vinspe'), $days);
+            $timeDisplay = sprintf(_n('%dd atrás', '%dd atrás', $days, 'vinspe'), $days);
         }
     }
 }

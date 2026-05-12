@@ -10,6 +10,7 @@ import { initRouter }  from './router.js';
 import { init as initTheme }   from './modules/theme.js';
 import { init as initReviews } from './modules/reviews.js';
 import { init as initSocial }  from './modules/social.js';
+import { initLiveFeed, initActionButtons, initCardLiveBubbles } from './modules/social.js';
 import { init as initLists }   from './modules/lists.js';
 import { init as initPlayer }  from './modules/player.js';
 import { init as initSearch }  from './modules/search.js';
@@ -20,6 +21,9 @@ function bootstrap() {
     initRouter();
     initReviews();
     initSocial();
+    initLiveFeed();
+    initActionButtons();
+    initCardLiveBubbles();
     initLists();
     initPlayer();
     initSearch();

@@ -210,3 +210,19 @@ add_action('wp_enqueue_scripts', static function (): void {
         );
     }
 });
+
+// ---------------------------------------------------------------------------
+// Favicon
+// ---------------------------------------------------------------------------
+
+// Remove o favicon padrão do WordPress (site_icon) para usar o do tema.
+add_filter('get_site_icon_url', static function (string $url): string {
+    return $url ?: get_template_directory_uri() . '/assets/src/images/favicon.ico';
+});
+
+// Garante que o <link rel="icon"> do tema tenha prioridade.
+add_action('wp_head', static function (): void {
+    $uri = get_template_directory_uri();
+    echo '<link rel="icon" type="image/x-icon" href="' . esc_url($uri . '/assets/src/images/favicon.ico') . '">' . "\n";
+    echo '<link rel="icon" type="image/png" sizes="32x32" href="' . esc_url($uri . '/assets/src/images/favicon-32x32.png') . '">' . "\n";
+}, 1);

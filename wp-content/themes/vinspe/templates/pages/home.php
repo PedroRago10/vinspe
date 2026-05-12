@@ -202,21 +202,38 @@ if (empty($featuredVideos)) {
     $featuredVideos = [
         (object) ['id' => 9001, 'slug' => 'bad-romance-lady-gaga', 'title' => 'Bad Romance', 'artist_name' => 'Lady Gaga', 'release_year' => 2009, 'avg_rating' => 9.2, 'rating_count' => 847, 'thumb_large' => '', '_gradient' => $editorialStills[0], '_badge' => 'Em alta'],
         (object) ['id' => 9002, 'slug' => 'thriller-michael-jackson', 'title' => 'Thriller', 'artist_name' => 'Michael Jackson', 'release_year' => 1983, 'avg_rating' => 9.7, 'rating_count' => 1243, 'thumb_large' => '', '_gradient' => $editorialStills[1], '_badge' => 'Favorito'],
-        (object) ['id' => 9003, 'slug' => 'formation-beyonce', 'title' => 'Formation', 'artist_name' => 'Beyonce', 'release_year' => 2016, 'avg_rating' => 9.4, 'rating_count' => 632, 'thumb_large' => '', '_gradient' => $editorialStills[2], '_badge' => 'Novo review'],
+        (object) ['id' => 9003, 'slug' => 'formation-beyonce', 'title' => 'Formation', 'artist_name' => 'Beyoncé', 'release_year' => 2016, 'avg_rating' => 9.4, 'rating_count' => 632, 'thumb_large' => '', '_gradient' => $editorialStills[2], '_badge' => 'Novo review'],
         (object) ['id' => 9004, 'slug' => 'humble-kendrick-lamar', 'title' => 'HUMBLE.', 'artist_name' => 'Kendrick Lamar', 'release_year' => 2017, 'avg_rating' => 9.1, 'rating_count' => 589, 'thumb_large' => '', '_gradient' => $editorialStills[3], '_badge' => 'Subindo'],
-        (object) ['id' => 9005, 'slug' => 'take-on-me-aha', 'title' => 'Take On Me', 'artist_name' => 'a-ha', 'release_year' => 1985, 'avg_rating' => 9.5, 'rating_count' => 921, 'thumb_large' => '', '_gradient' => $editorialStills[4], '_badge' => 'Classico'],
+        (object) ['id' => 9005, 'slug' => 'take-on-me-aha', 'title' => 'Take On Me', 'artist_name' => 'a-ha', 'release_year' => 1985, 'avg_rating' => 9.5, 'rating_count' => 921, 'thumb_large' => '', '_gradient' => $editorialStills[4], '_badge' => 'Clássico'],
         (object) ['id' => 9006, 'slug' => 'sledgehammer-peter-gabriel', 'title' => 'Sledgehammer', 'artist_name' => 'Peter Gabriel', 'release_year' => 1986, 'avg_rating' => 9.3, 'rating_count' => 478, 'thumb_large' => '', '_gradient' => $editorialStills[5], '_badge' => 'Cult'],
     ];
 }
 
-if (empty($topRatedVideos)) {
-    $topRatedVideos = [
-        (object) ['id' => 9002, 'slug' => 'thriller-michael-jackson', 'title' => 'Thriller', 'artist_name' => 'Michael Jackson', 'release_year' => 1983, 'avg_rating' => 9.7, 'rating_count' => 1243, '_gradient' => $editorialStills[1]],
-        (object) ['id' => 9005, 'slug' => 'take-on-me-aha', 'title' => 'Take On Me', 'artist_name' => 'a-ha', 'release_year' => 1985, 'avg_rating' => 9.5, 'rating_count' => 921, '_gradient' => $editorialStills[4]],
-        (object) ['id' => 9003, 'slug' => 'formation-beyonce', 'title' => 'Formation', 'artist_name' => 'Beyonce', 'release_year' => 2016, 'avg_rating' => 9.4, 'rating_count' => 632, '_gradient' => $editorialStills[2]],
-        (object) ['id' => 9006, 'slug' => 'sledgehammer-peter-gabriel', 'title' => 'Sledgehammer', 'artist_name' => 'Peter Gabriel', 'release_year' => 1986, 'avg_rating' => 9.3, 'rating_count' => 478, '_gradient' => $editorialStills[5]],
-        (object) ['id' => 9001, 'slug' => 'bad-romance-lady-gaga', 'title' => 'Bad Romance', 'artist_name' => 'Lady Gaga', 'release_year' => 2009, 'avg_rating' => 9.2, 'rating_count' => 847, '_gradient' => $editorialStills[0]],
+if (empty($topRatedVideos) || count($topRatedVideos) < 10) {
+    $dbVideos = $topRatedVideos;
+    $fallbackAll = [
+        (object) ['id' => 9007, 'slug' => 'this-is-america-childish-gambino', 'title' => 'This Is America', 'artist_name' => 'Childish Gambino', 'release_year' => 2018, 'avg_rating' => 9.6, 'rating_count' => 1102, 'thumb_large' => 'https://i.ytimg.com/vi/VYOjWnS4cMY/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/VYOjWnS4cMY/hqdefault.jpg', '_gradient' => $editorialStills[0]],
+        (object) ['id' => 9003, 'slug' => 'formation-beyonce', 'title' => 'Formation', 'artist_name' => 'Beyoncé', 'release_year' => 2016, 'avg_rating' => 9.3, 'rating_count' => 632, 'thumb_large' => 'https://i.ytimg.com/vi/WDZJPJV__bQ/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/WDZJPJV__bQ/hqdefault.jpg', '_gradient' => $editorialStills[2]],
+        (object) ['id' => 9001, 'slug' => 'bad-romance-lady-gaga', 'title' => 'Bad Romance', 'artist_name' => 'Lady Gaga', 'release_year' => 2009, 'avg_rating' => 9.1, 'rating_count' => 847, 'thumb_large' => 'https://i.ytimg.com/vi/qrO4YZeyl0I/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/qrO4YZeyl0I/hqdefault.jpg', '_gradient' => $editorialStills[0]],
+        (object) ['id' => 9004, 'slug' => 'humble-kendrick-lamar', 'title' => 'HUMBLE.', 'artist_name' => 'Kendrick Lamar', 'release_year' => 2017, 'avg_rating' => 9.0, 'rating_count' => 589, 'thumb_large' => 'https://i.ytimg.com/vi/tvTRZJ-4EyI/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/tvTRZJ-4EyI/hqdefault.jpg', '_gradient' => $editorialStills[3]],
+        (object) ['id' => 9005, 'slug' => 'take-on-me-aha', 'title' => 'Take On Me', 'artist_name' => 'a-ha', 'release_year' => 1985, 'avg_rating' => 8.8, 'rating_count' => 921, 'thumb_large' => 'https://i.ytimg.com/vi/djV11Xbc914/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/djV11Xbc914/hqdefault.jpg', '_gradient' => $editorialStills[4]],
+        (object) ['id' => 9006, 'slug' => 'envolver-anitta', 'title' => 'Envolver', 'artist_name' => 'Anitta', 'release_year' => 2021, 'avg_rating' => 8.1, 'rating_count' => 412, 'thumb_large' => 'https://i.ytimg.com/vi/Yl7s4RKQKAM/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/Yl7s4RKQKAM/hqdefault.jpg', '_gradient' => $editorialStills[3]],
+        (object) ['id' => 9002, 'slug' => 'thriller-michael-jackson', 'title' => 'Thriller', 'artist_name' => 'Michael Jackson', 'release_year' => 1983, 'avg_rating' => 9.7, 'rating_count' => 1243, 'thumb_large' => 'https://i.ytimg.com/vi/sOnqjkJTMaA/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/sOnqjkJTMaA/hqdefault.jpg', '_gradient' => $editorialStills[1]],
+        (object) ['id' => 9008, 'slug' => 'single-ladies-beyonce', 'title' => 'Single Ladies', 'artist_name' => 'Beyoncé', 'release_year' => 2008, 'avg_rating' => 8.9, 'rating_count' => 734, 'thumb_large' => 'https://i.ytimg.com/vi/4m1EFMoRFvY/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/4m1EFMoRFvY/hqdefault.jpg', '_gradient' => $editorialStills[2]],
+        (object) ['id' => 9009, 'slug' => 'toxic-britney-spears', 'title' => 'Toxic', 'artist_name' => 'Britney Spears', 'release_year' => 2004, 'avg_rating' => 8.5, 'rating_count' => 668, 'thumb_large' => 'https://i.ytimg.com/vi/LOZuxwVk7TU/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/LOZuxwVk7TU/hqdefault.jpg', '_gradient' => $editorialStills[5]],
+        (object) ['id' => 9010, 'slug' => 'sledgehammer-peter-gabriel', 'title' => 'Sledgehammer', 'artist_name' => 'Peter Gabriel', 'release_year' => 1986, 'avg_rating' => 9.3, 'rating_count' => 478, 'thumb_large' => 'https://i.ytimg.com/vi/OJWJE0x7T4s/hqdefault.jpg', 'thumb_original' => 'https://i.ytimg.com/vi/OJWJE0x7T4s/hqdefault.jpg', '_gradient' => $editorialStills[5]],
     ];
+    // Pega IDs já presentes no DB para não duplicar
+    $dbIds = array_map(static fn($v) => (int) $v->id, $dbVideos);
+    $extras = array_filter($fallbackAll, static fn($v) => !in_array((int) $v->id, $dbIds, true));
+    $merged = array_slice(array_merge($dbVideos, array_values($extras)), 0, 10);
+    // Garante que todos os itens tenham _gradient (itens do DB podem não ter)
+    foreach ($merged as $i => $mv) {
+        if (empty($mv->_gradient)) {
+            $mv->_gradient = $editorialStills[$i % count($editorialStills)];
+        }
+    }
+    $topRatedVideos = $merged;
 }
 
 if (empty($communityFeed)) {
@@ -224,6 +241,8 @@ if (empty($communityFeed)) {
         (object) ['actor_id' => 0, 'actor_name' => 'Maria Silva', 'actor_url' => '#', 'actor_avatar_url' => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80', 'action_type' => 'review', 'action_label' => 'avaliou', 'object_title' => 'Bad Romance', 'object_url' => home_url('/videoclipe/bad-romance-lady-gaga'), 'rating' => 9.4, 'created_at' => gmdate('Y-m-d H:i:s', time() - 1800)],
         (object) ['actor_id' => 0, 'actor_name' => 'João Pereira', 'actor_url' => '#', 'actor_avatar_url' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&h=160&q=80', 'action_type' => 'list', 'action_label' => 'criou a lista', 'object_title' => 'Melhores coreografias dos anos 2000', 'object_url' => home_url('/listas'), 'rating' => null, 'created_at' => gmdate('Y-m-d H:i:s', time() - 7200)],
         (object) ['actor_id' => 0, 'actor_name' => 'Ana Lima', 'actor_url' => '#', 'actor_avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80', 'action_type' => 'favorite', 'action_label' => 'favoritou', 'object_title' => 'Thriller', 'object_url' => home_url('/videoclipe/thriller-michael-jackson'), 'rating' => null, 'created_at' => gmdate('Y-m-d H:i:s', time() - 14400)],
+        (object) ['actor_id' => 0, 'actor_name' => 'Carlos Mendes', 'actor_url' => '#', 'actor_avatar_url' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80', 'action_type' => 'review', 'action_label' => 'avaliou', 'object_title' => 'This Is America', 'object_url' => home_url('/videoclipe/this-is-america-childish-gambino'), 'rating' => 9.6, 'created_at' => gmdate('Y-m-d H:i:s', time() - 28800)],
+        (object) ['actor_id' => 0, 'actor_name' => 'Fernanda Costa', 'actor_url' => '#', 'actor_avatar_url' => 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=160&h=160&q=80', 'action_type' => 'list', 'action_label' => 'criou a lista', 'object_title' => 'Direção impecável', 'object_url' => home_url('/listas'), 'rating' => null, 'created_at' => gmdate('Y-m-d H:i:s', time() - 43200)],
     ];
 }
 
@@ -244,6 +263,7 @@ foreach ($communityFeed as $feedCandidate) {
         break;
     }
 }
+
 $heroReviewerName = (string) ($heroReviewItem->actor_name ?? 'Maria Silva');
 $heroReviewerAvatar = (string) ($heroReviewItem->actor_avatar_url ?? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80');
 $highlightReviewVideo = (string) ($heroReviewItem->object_title ?? $heroVideo->title ?? 'Bad Romance');
@@ -322,12 +342,12 @@ include get_template_directory() . '/templates/partials/nav.php';
                     <span class="studio-hero__float-avatar">
                         <img src="<?php echo esc_url($heroReviewerAvatar); ?>" alt="" loading="lazy" decoding="async">
                     </span>
-                    <div><b><?php echo esc_html($heroReviewerName); ?> avaliou <?php echo esc_html($highlightReviewVideo); ?></b><small><?php esc_html_e('Direção de arte impecável.', 'vinspe'); ?></small></div>
+                    <div><b><?php echo esc_html($heroReviewerName); ?> avaliou Envolver</b><small><?php esc_html_e('Direção de arte impecável.', 'vinspe'); ?></small></div>
                     <em><?php echo esc_html(number_format($highlightReviewRating, 1)); ?></em>
                 </div>
                 <div class="studio-hero__float studio-hero__float--rank" aria-hidden="true">
                     <small>Ranking</small>
-                    <b>Thriller #1</b>
+                    <b>Envolver #1</b>
                     <em>9.7 / 1243 reviews</em>
                 </div>
                 <div class="studio-hero__float studio-hero__float--list" aria-hidden="true">
@@ -367,14 +387,28 @@ include get_template_directory() . '/templates/partials/nav.php';
                             <?php
                             $rankUrl = !empty($rankMv->slug) ? home_url('/videoclipe/' . (string) $rankMv->slug) : '#';
                             $rankThumb = (string) ($rankMv->thumb_large ?? $rankMv->thumb_original ?? '');
-                            $trendLabel = ['Novo pico', 'Subindo', 'Favorito', 'Estável', 'Cult', 'Novo review', 'Reentrada', 'Em debate', 'Clássico', 'Descoberta'][$rankPos] ?? 'Estável';
+                            $trendLabels = ['Novo pico', 'Subindo', 'Favorito', 'Estável', 'Cult', 'Novo review', 'Reentrada', 'Em debate', 'Clássico', 'Descoberta'];
+                            $trendLabel = $trendLabels[$rankPos] ?? 'Estável';
                             ?>
                             <li class="ranking-item">
                                 <span class="ranking-item__pos"><?php echo esc_html((string) ($rankPos + 1)); ?></span>
-                                <a class="ranking-item__thumb" href="<?php echo esc_url($rankUrl); ?>" data-spa-link style="<?php echo $rankThumb === '' ? 'background: ' . esc_attr((string) ($rankMv->_gradient ?? $editorialStills[$rankPos % count($editorialStills)])) . ';' : ''; ?>">
+                                <a class="ranking-item__thumb" href="<?php echo esc_url($rankUrl); ?>" data-spa-link style="<?php
+                                    if ($rankThumb !== '') {
+                                        echo 'background-image: url(' . esc_url($rankThumb) . '); background-size: cover; background-position: center;';
+                                    } else {
+                                        $grad = (string) ($rankMv->_gradient ?? $editorialStills[$rankPos % count($editorialStills)]);
+                                        echo 'background: ' . esc_attr($grad) . ';';
+                                    }
+                                ?>">
                                     <?php if ($rankThumb !== '') : ?>
                                         <img src="<?php echo esc_url($rankThumb); ?>" alt="" loading="lazy" decoding="async" width="112" height="64">
+                                    <?php else : ?>
+                                        <span class="ranking-thumb-placeholder__scan" aria-hidden="true"></span>
                                     <?php endif; ?>
+                                    <?php /* Botão de play em todos os itens */ ?>
+                                    <span class="ranking-thumb-play" aria-hidden="true">
+                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                    </span>
                                 </a>
                                 <div class="ranking-item__info">
                                     <a class="ranking-item__title" href="<?php echo esc_url($rankUrl); ?>" data-spa-link><?php echo esc_html((string) ($rankMv->title ?? '')); ?></a>
@@ -393,22 +427,49 @@ include get_template_directory() . '/templates/partials/nav.php';
                     <section class="community-pulse__submodule" aria-label="<?php esc_attr_e('Atividade recente', 'vinspe'); ?>">
                         <div class="community-pulse__module-head">
                             <p class="community-pulse__label"><?php esc_html_e('Atividade recente', 'vinspe'); ?></p>
-                            <span><?php esc_html_e('Ao vivo', 'vinspe'); ?></span>
+                            <span class="community-pulse__live-badge">
+                                <span class="community-pulse__live-dot" aria-hidden="true"></span>
+                                <?php esc_html_e('Ao vivo', 'vinspe'); ?>
+                            </span>
                         </div>
-                        <div class="feed-list feed-list--compact"><?php foreach ($communityFeed as $item) : ?><?php include get_template_directory() . '/templates/partials/feed-item.php'; ?><?php endforeach; ?></div>
+                        <div
+                            class="feed-list feed-list--compact feed-list--live"
+                            data-live-feed
+                            aria-live="polite"
+                            aria-atomic="false"
+                            aria-label="<?php esc_attr_e('Atividade recente da comunidade', 'vinspe'); ?>"
+                        >
+                            <?php foreach ($communityFeed as $item) : ?>
+                                <?php include get_template_directory() . '/templates/partials/feed-item.php'; ?>
+                            <?php endforeach; ?>
+                        </div>
                     </section>
 
                     <section class="community-pulse__submodule community-pulse__submodule--review" aria-label="<?php esc_attr_e('Review em destaque', 'vinspe'); ?>">
-                        <p class="community-pulse__label"><?php esc_html_e('Review em destaque', 'vinspe'); ?></p>
-                        <span class="community-pulse__review-kicker"><?php esc_html_e('Escolha editorial da comunidade', 'vinspe'); ?></span>
-                        <blockquote><?php esc_html_e('Direção de arte impecável. Cada corte parece pensado para virar memória pop.', 'vinspe'); ?></blockquote>
-                        <div class="community-pulse__review-meta">
-                            <span class="studio-hero__float-avatar"><img src="<?php echo esc_url($heroReviewerAvatar); ?>" alt="" loading="lazy" decoding="async"></span>
-                            <span><b><?php echo esc_html($highlightReviewVideo); ?></b><small><?php echo esc_html($heroReviewerName); ?> · <?php echo esc_html(number_format($highlightReviewRating, 1)); ?></small></span>
-                            <a class="community-pulse__link" href="<?php echo esc_url(home_url('/videoclipe/bad-romance-lady-gaga')); ?>" data-spa-link><?php esc_html_e('Ler review', 'vinspe'); ?></a>
+                        <div class="community-pulse__review-header">
+                            <p class="community-pulse__label"><?php esc_html_e('Review em destaque', 'vinspe'); ?></p>
+                            <span class="community-pulse__review-badge"><?php esc_html_e('Escolha da comunidade', 'vinspe'); ?></span>
+                        </div>
+                        <div class="community-pulse__review-card">
+                            <div class="community-pulse__review-quote-wrap">
+                                <span class="community-pulse__review-quote-mark" aria-hidden="true">"</span>
+                                <blockquote class="community-pulse__review-quote"><?php esc_html_e('Direção de arte impecável. Cada corte parece pensado para virar memória pop.', 'vinspe'); ?></blockquote>
+                            </div>
+                            <div class="community-pulse__review-footer">
+                                <div class="community-pulse__review-author">
+                                    <span class="community-pulse__review-avatar">
+                                        <img src="<?php echo esc_url($heroReviewerAvatar); ?>" alt="<?php echo esc_attr($heroReviewerName); ?>" loading="lazy" decoding="async" width="40" height="40">
+                                    </span>
+                                    <div class="community-pulse__review-author-info">
+                                        <strong><?php echo esc_html($heroReviewerName); ?></strong>
+                                        <span><?php esc_html_e('sobre', 'vinspe'); ?> <em><?php echo esc_html($highlightReviewVideo); ?></em></span>
+                                    </div>
+                                    <span class="community-pulse__review-score"><?php echo esc_html(number_format($highlightReviewRating, 1)); ?></span>
+                                </div>
+                                <a class="community-pulse__link" href="<?php echo esc_url(home_url('/videoclipe/bad-romance-lady-gaga')); ?>" data-spa-link><?php esc_html_e('Ler review completo', 'vinspe'); ?></a>
+                            </div>
                         </div>
                     </section>
-                </div>
             </div>
         </div>
     </section>
