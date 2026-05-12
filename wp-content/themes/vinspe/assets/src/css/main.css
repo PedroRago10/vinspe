@@ -3,5 +3,6 @@
 @import './layouts.css';
 @import './components.css';
 @import './pages.css';
+@import './mobile.css';
 @import './dark.css';
 @import './accessibility.css';

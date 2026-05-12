@@ -109,7 +109,7 @@
     --container-max: 1680px;
     --container-pad: clamp(1rem, 4vw, 4rem);
     --header-height: 78px;
-    --bottom-nav-height: 68px;
+    --bottom-nav-height: 60px;
     --grid-gap: clamp(1.5rem, 2.4vw, 2rem);
 
     /* ── Buttons ── */
