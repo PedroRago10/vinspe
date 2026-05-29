@@ -51,11 +51,27 @@ $isEn = vinspe_lang() === 'en';
 
         <fieldset class="review-form__fieldset">
             <legend class="review-form__legend"><?php echo esc_html($isEn ? 'Overall score' : 'Nota geral'); ?></legend>
-            <div class="rating-input" role="group" aria-label="<?php echo esc_attr($isEn ? 'Score from 0 to 10' : 'Nota de 0 a 10'); ?>" aria-valuemin="0" aria-valuemax="10" aria-valuenow="<?php echo esc_attr(number_format($rating, 1)); ?>">
-                <?php for ($i = 1; $i <= 10; $i++) : ?>
-                    <button type="button" class="rating-input__star<?php echo $rating >= $i ? ' is-active' : ''; ?>" data-value="<?php echo esc_attr((string) $i); ?>" aria-label="<?php echo esc_attr(sprintf($isEn ? 'Score %d' : 'Nota %d', $i)); ?>" aria-pressed="<?php echo $rating >= $i ? 'true' : 'false'; ?>">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"></path></svg>
-                    </button>
+            <div class="rating-input rating-input--half-star" role="group" aria-label="<?php echo esc_attr($isEn ? 'Score from 0 to 10 (half-point steps)' : 'Nota de 0 a 10 (meias notas)'); ?>" aria-valuemin="0" aria-valuemax="10" aria-valuenow="<?php echo esc_attr(number_format($rating, 1)); ?>">
+                <?php for ($i = 1; $i <= 10; $i++) :
+                    $halfVal = $i - 0.5;
+                    $fullVal = (float) $i;
+                ?>
+                    <span class="rating-input__star-wrap">
+                        <button type="button"
+                            class="rating-input__star rating-input__star--half<?php echo $rating >= $halfVal ? ' is-active' : ''; ?>"
+                            data-value="<?php echo esc_attr(number_format($halfVal, 1)); ?>"
+                            aria-label="<?php echo esc_attr(sprintf($isEn ? 'Score %.1f' : 'Nota %.1f', $halfVal)); ?>"
+                            aria-pressed="<?php echo $rating >= $halfVal ? 'true' : 'false'; ?>"
+                            tabindex="-1">
+                        </button>
+                        <button type="button"
+                            class="rating-input__star rating-input__star--full<?php echo $rating >= $fullVal ? ' is-active' : ''; ?>"
+                            data-value="<?php echo esc_attr(number_format($fullVal, 1)); ?>"
+                            aria-label="<?php echo esc_attr(sprintf($isEn ? 'Score %.1f' : 'Nota %.1f', $fullVal)); ?>"
+                            aria-pressed="<?php echo $rating >= $fullVal ? 'true' : 'false'; ?>">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"></path></svg>
+                        </button>
+                    </span>
                 <?php endfor; ?>
                 <output class="rating-input__value"><?php echo esc_html(number_format($rating, 1)); ?></output>
             </div>

@@ -158,6 +158,7 @@
     --ad-radius: var(--radius-lg);
     --ad-label-size: var(--text-xs);
     --ad-label-color: var(--color-text-muted);
+    --ad-col-width: 0px; /* Aumentar para 160px quando ads estiverem ativos */
 
     /* ── Transitions ── */
     --transition-fast: 160ms ease;

@@ -86,12 +86,13 @@ $typeLabels = [
                         'rejected' => 'va-badge--rejected',
                         default    => 'va-badge--draft',
                     };
-                    $badgeLabel = $statusLabels[$c->status ?? ''] ?? ucfirst($c->status ?? '');
+                    $badgeLabelMap = ['pending' => 'Pendente', 'approved' => 'Aprovada', 'rejected' => 'Rejeitada'];
+                    $badgeLabel = $badgeLabelMap[$c->status ?? ''] ?? ucfirst($c->status ?? '');
 
                     // Tenta decodificar os dados da contribuição
                     $data = [];
-                    if (!empty($c->data)) {
-                        $decoded = json_decode($c->data, true);
+                    if (!empty($c->payload)) {
+                        $decoded = json_decode($c->payload, true);
                         if (is_array($decoded)) $data = $decoded;
                     }
                 ?>
@@ -109,12 +110,39 @@ $typeLabels = [
                     <td style="max-width:280px;">
                         <?php if (!empty($data)) : ?>
                         <div style="font-size:12px;color:var(--va-muted2);line-height:1.6;">
-                            <?php foreach (array_slice($data, 0, 4, true) as $k => $v) : ?>
-                            <span style="display:inline-block;margin-right:12px;">
-                                <strong style="color:var(--va-muted);"><?php echo esc_html($k); ?>:</strong>
-                                <?php echo esc_html(is_string($v) ? wp_trim_words($v, 6) : json_encode($v)); ?>
-                            </span>
-                            <?php endforeach; ?>
+                            <?php
+                            // Mostra campos mais relevantes primeiro
+                            $priorityKeys = ['name', 'title_pt_br', 'artist_name_new', 'genre_name_new', 'youtube_id', 'country_code', 'bio'];
+                            $shown = 0;
+                            foreach ($priorityKeys as $pk) {
+                                if (isset($data[$pk]) && $data[$pk] !== '' && $shown < 5) {
+                                    $label = match($pk) {
+                                        'name' => 'Nome',
+                                        'title_pt_br' => 'Título',
+                                        'artist_name_new' => 'Artista (novo)',
+                                        'genre_name_new' => 'Gênero (novo)',
+                                        'youtube_id' => 'YouTube',
+                                        'country_code' => 'País',
+                                        'bio' => 'Bio',
+                                        default => $pk,
+                                    };
+                                    echo '<span style="display:inline-block;margin-right:12px;">';
+                                    echo '<strong style="color:var(--va-muted);">' . esc_html($label) . ':</strong> ';
+                                    echo esc_html(is_string($data[$pk]) ? wp_trim_words($data[$pk], 8) : json_encode($data[$pk]));
+                                    echo '</span>';
+                                    $shown++;
+                                }
+                            }
+                            // Mostra outros campos restantes
+                            foreach ($data as $k => $v) {
+                                if (in_array($k, $priorityKeys, true) || $shown >= 5) continue;
+                                echo '<span style="display:inline-block;margin-right:12px;">';
+                                echo '<strong style="color:var(--va-muted);">' . esc_html($k) . ':</strong> ';
+                                echo esc_html(is_string($v) ? wp_trim_words($v, 6) : json_encode($v));
+                                echo '</span>';
+                                $shown++;
+                            }
+                            ?>
                         </div>
                         <?php else : ?>
                         <span class="muted">—</span>

@@ -514,3 +514,42 @@ add_action('login_init', static function (): void {
         exit;
     }
 });
+
+// ---------------------------------------------------------------------------
+// Email Verification
+// ---------------------------------------------------------------------------
+
+/**
+ * Send a verification email to a newly registered user.
+ *
+ * @param string $email       User email address.
+ * @param string $displayName User display name.
+ * @param string $token       Verification token.
+ */
+function vinspe_send_verification_email(string $email, string $displayName, string $token): void
+{
+    $verifyUrl = home_url('/entrar?verify_email=' . urlencode($token));
+    $siteName  = get_bloginfo('name');
+    $isEn      = vinspe_lang() === 'en';
+
+    $subject = $isEn
+        ? "[{$siteName}] Confirm your email"
+        : "[{$siteName}] Confirme seu e-mail";
+
+    $body = $isEn
+        ? "Hi {$displayName},\n\nThank you for creating your account on {$siteName}!\n\nPlease confirm your email by clicking the link below:\n\n{$verifyUrl}\n\nThis link expires in 48 hours.\n\nIf you didn't create this account, you can safely ignore this email.\n\n— {$siteName} Team"
+        : "Olá {$displayName},\n\nObrigado por criar sua conta no {$siteName}!\n\nPor favor, confirme seu e-mail clicando no link abaixo:\n\n{$verifyUrl}\n\nEste link expira em 48 horas.\n\nSe você não criou esta conta, pode ignorar este e-mail com segurança.\n\n— Equipe {$siteName}";
+
+    $headers = ['Content-Type: text/plain; charset=UTF-8'];
+
+    wp_mail($email, $subject, $body, $headers);
+}
+
+/**
+ * Mark all existing users (created before this feature) as verified.
+ * Runs once on theme activation.
+ */
+add_action('after_switch_theme', static function (): void {
+    // Legacy users don't have the verify token, so they're already treated as verified.
+    // This hook is kept as a no-op placeholder for future migrations.
+});

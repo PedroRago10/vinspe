@@ -11,6 +11,58 @@ $error       = '';
 $success     = '';
 $fieldErrors = [];
 
+// ── Verificação de email (GET com token) ──────────────────────────────────────
+if ($authMode === 'login' && !empty($_GET['verify_email'])) {
+    $token = sanitize_text_field((string) $_GET['verify_email']);
+    if ($token !== '') {
+        $users = get_users([
+            'meta_key'   => 'vinspe_email_verify_token',
+            'meta_value' => $token,
+            'number'     => 1,
+        ]);
+        if (!empty($users)) {
+            $verifyUser = $users[0];
+            // Verificar se o token não expirou (48h)
+            $sentAt = (int) get_user_meta($verifyUser->ID, 'vinspe_email_verify_sent', true);
+            if (time() - $sentAt < 48 * 3600) {
+                update_user_meta($verifyUser->ID, 'vinspe_email_verified', true);
+                delete_user_meta($verifyUser->ID, 'vinspe_email_verify_token');
+                delete_user_meta($verifyUser->ID, 'vinspe_email_verify_sent');
+                $success = 'E-mail confirmado com sucesso! Agora você pode entrar na sua conta.';
+            } else {
+                $error = 'O link de confirmação expirou. <a href="' . esc_url(home_url('/entrar?resend_verification=' . urlencode($verifyUser->user_email))) . '">Reenviar link</a>.';
+            }
+        } else {
+            $error = 'Link de confirmação inválido ou já utilizado.';
+        }
+    }
+}
+
+// ── Reenvio de verificação (GET) ──────────────────────────────────────────────
+if ($authMode === 'login' && !empty($_GET['resend_verification'])) {
+    $resendEmail = sanitize_email((string) $_GET['resend_verification']);
+    $resendUser  = get_user_by('email', $resendEmail);
+    if ($resendUser) {
+        $alreadyVerified = (bool) get_user_meta($resendUser->ID, 'vinspe_email_verified', true);
+        if (!$alreadyVerified) {
+            // Rate limit: no more than 1 resend per 2 minutes
+            $lastSent = (int) get_user_meta($resendUser->ID, 'vinspe_email_verify_sent', true);
+            if (time() - $lastSent > 120) {
+                $verifyToken = wp_generate_password(32, false);
+                update_user_meta($resendUser->ID, 'vinspe_email_verify_token', $verifyToken);
+                update_user_meta($resendUser->ID, 'vinspe_email_verify_sent', time());
+                vinspe_send_verification_email($resendEmail, $resendUser->display_name, $verifyToken);
+            }
+            $success = 'Link de confirmação reenviado para <strong>' . esc_html($resendEmail) . '</strong>. Verifique sua caixa de entrada.';
+        } else {
+            $success = 'Este e-mail já foi confirmado. Você pode fazer login normalmente.';
+        }
+    } else {
+        // Não revelar se o email existe ou não
+        $success = 'Se este e-mail estiver cadastrado, enviaremos um novo link de confirmação.';
+    }
+}
+
 // ── Processar POST ────────────────────────────────────────────────────────────
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -27,19 +79,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($password)) $fieldErrors['password'] = 'Informe a senha.';
 
         if (empty($fieldErrors)) {
-            $creds  = ['user_login' => $username, 'user_password' => $password, 'remember' => $remember];
-            $result = wp_signon($creds, is_ssl());
+            // Resolve user by email or username
+            $loginUser = is_email($username) ? get_user_by('email', $username) : get_user_by('login', $username);
 
-            if (is_wp_error($result)) {
-                $code = $result->get_error_code();
-                if (in_array($code, ['invalid_username', 'invalid_email', 'incorrect_password'], true)) {
-                    $error = 'E-mail/usuário ou senha incorretos.';
-                } else {
-                    $error = $result->get_error_message();
+            // Check email verification before allowing login (admins bypass)
+            if ($loginUser && !user_can($loginUser->ID, 'manage_options')) {
+                // Check if user has a pending verification token (means they registered but didn't verify)
+                $pendingToken = get_user_meta($loginUser->ID, 'vinspe_email_verify_token', true);
+                if ($pendingToken !== '') {
+                    $error = 'Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada ou <a href="' . esc_url(home_url('/entrar?resend_verification=' . urlencode($loginUser->user_email))) . '">reenvie o link</a>.';
                 }
-            } else {
-                wp_redirect($redirectTo ?: home_url('/'));
-                exit;
+            }
+
+            if (empty($error)) {
+                $creds  = ['user_login' => $username, 'user_password' => $password, 'remember' => $remember];
+                $result = wp_signon($creds, is_ssl());
+
+                if (is_wp_error($result)) {
+                    $code = $result->get_error_code();
+                    if (in_array($code, ['invalid_username', 'invalid_email', 'incorrect_password'], true)) {
+                        $error = 'E-mail/usuário ou senha incorretos.';
+                    } else {
+                        $error = $result->get_error_message();
+                    }
+                } else {
+                    wp_redirect($redirectTo ?: home_url('/'));
+                    exit;
+                }
             }
         }
     }
@@ -80,10 +146,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $error = $userId->get_error_message();
                     } else {
                         wp_update_user(['ID' => $userId, 'display_name' => $displayName]);
-                        // Auto-login após registro
-                        wp_set_auth_cookie($userId, false);
-                        wp_redirect(home_url('/perfil/' . $username . '?welcome=1'));
-                        exit;
+
+                        // Gerar token de verificação de email
+                        $verifyToken = wp_generate_password(32, false);
+                        update_user_meta($userId, 'vinspe_email_verify_token', $verifyToken);
+                        update_user_meta($userId, 'vinspe_email_verify_sent', time());
+                        update_user_meta($userId, 'vinspe_email_verified', false);
+
+                        // Enviar email de confirmação
+                        vinspe_send_verification_email($email, $displayName, $verifyToken);
+
+                        $success = 'Conta criada com sucesso! Enviamos um link de confirmação para <strong>' . esc_html($email) . '</strong>. Verifique sua caixa de entrada (e spam) para ativar sua conta.';
                     }
                 }
             }

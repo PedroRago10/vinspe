@@ -138,6 +138,30 @@ function initSearchableSelects() {
     });
 }
 
+// ── "Não listado" — mostra campo de texto livre ───────────────────────────────
+
+function initNewEntryFields() {
+    document.addEventListener('change', e => {
+        if (!document.querySelector('.contribuir-page')) return;
+        const select = e.target?.closest('select[data-new-entry-trigger]');
+        if (!select) return;
+
+        const targetId = select.dataset.newEntryTrigger;
+        const input = document.getElementById(targetId);
+        if (!input) return;
+
+        if (select.value === '__new__') {
+            input.hidden = false;
+            input.required = true;
+            input.focus();
+        } else {
+            input.hidden = true;
+            input.required = false;
+            input.value = '';
+        }
+    });
+}
+
 // ── Fix form: entity type change ──────────────────────────────────────────────
 
 function initFixEntityType() {
@@ -307,6 +331,7 @@ export function init() {
         initModeSelector();
         initTabs();
         initRejectionToggles();
+        initNewEntryFields();
     }
 
     // Abaixo: coisas que precisam rodar a cada navegação (encontram elementos no DOM atual)

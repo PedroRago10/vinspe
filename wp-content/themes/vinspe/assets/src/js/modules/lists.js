@@ -143,10 +143,13 @@ export function init() {
             trigger.setAttribute('aria-label', t('alreadyInList', 'Ja esta em uma lista.'));
             dispatch('vinspe:toast', { message: t('addedToList', 'Adicionado a lista.') });
         } catch (error) {
-            const message = error.status === 401
-                ? t('loginToUseLists', 'Faca login para adicionar a uma lista.')
-                : error.message;
-            dispatch('vinspe:toast', { message, type: error.status === 401 ? 'info' : 'error' });
+            if (error.status === 401) {
+                const loginUrl = (window.vinspeCfg?.loginUrl ?? '/entrar')
+                    + '?redirect_to=' + encodeURIComponent(window.location.href);
+                window.location.href = loginUrl;
+                return;
+            }
+            dispatch('vinspe:toast', { message: error.message, type: 'error' });
         } finally {
             trigger.disabled = false;
             trigger.removeAttribute('aria-busy');

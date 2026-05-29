@@ -60,7 +60,7 @@ $topVideos           = $topVideos ?? [];
 
     <!-- ── STAT CARDS ───────────────────────────────────────────────── -->
     <div class="va-stats-grid">
-        <a href="<?php echo esc_url(add_query_arg('page', 'vinspe-videos', admin_url('admin.php'))); ?>" class="va-stat-card" style="text-decoration:none">
+        <a href="<?php echo esc_url(add_query_arg('page', 'vinspe-catalog', admin_url('admin.php'))); ?>" class="va-stat-card" style="text-decoration:none">
             <div class="va-stat-card__header">
                 <div class="va-stat-card__icon va-stat-card__icon--red">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>

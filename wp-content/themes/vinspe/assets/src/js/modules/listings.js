@@ -43,7 +43,6 @@ let observer     = null;
 let drawerOpen   = false;
 let focusBefore  = null;
 let userFavoriteIds = new Set();
-let userLikedIds    = new Set();
 
 const $grid     = () => document.getElementById('listings-grid');
 const $count    = () => document.querySelector('.listings-results__count');
@@ -78,7 +77,6 @@ function renderCard(mv) {
     ];
     const fallback = grads[id % grads.length];
     const isFav  = userFavoriteIds.has(id);
-    const isLiked = userLikedIds.has(id);
 
     return `
 <article class="video-card" data-video-card data-mv-id="${id}">
@@ -97,13 +95,6 @@ function renderCard(mv) {
         <button class="btn-icon btn-favorite vinspe-action-btn vinspe-action-btn--star${isFav ? ' is-active' : ''}" type="button" data-mv-id="${id}" aria-label="${isFav ? (window.vinspeLang === 'en' ? 'Remove from favorites' : 'Remover dos favoritos') : (window.vinspeLang === 'en' ? 'Favorite' : 'Favoritar')}" aria-pressed="${isFav}">
           <svg class="vinspe-action-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
           <span class="vinspe-action-btn__tooltip">${isFav ? (window.vinspeLang === 'en' ? 'Remove from favorites' : 'Remover dos favoritos') : (window.vinspeLang === 'en' ? 'Favorite' : 'Favoritar')}</span>
-        </button>
-        <button class="btn-icon btn-like vinspe-action-btn vinspe-action-btn--heart${isLiked ? ' is-active' : ''}" type="button" data-object-type="music_video" data-object-id="${id}" data-hydrated="1" aria-pressed="${isLiked}" aria-label="${window.vinspeLang === 'en' ? `Like (${likes})` : `Curtir (${likes})`}">
-          <span class="vinspe-action-btn__ripple" aria-hidden="true"></span>
-          <span class="vinspe-action-btn__particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <svg class="vinspe-action-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-          <span class="vinspe-action-btn__count" aria-live="polite" aria-atomic="true">${likes > 0 ? likes : ''}</span>
-          <span class="vinspe-action-btn__tooltip">${window.vinspeLang === 'en' ? 'Like' : 'Curtir'}</span>
         </button>
         <button class="btn-icon vinspe-action-btn vinspe-action-btn--add btn-list-add" type="button" data-mv-id="${id}" aria-label="${window.vinspeLang === 'en' ? 'Add to list' : 'Adicionar a lista'}" aria-pressed="false">
           <svg class="vinspe-action-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -397,7 +388,6 @@ function initDecades() {
 // Load user favorite and liked IDs from the JSON data block
 function loadUserState(d) {
     userFavoriteIds = new Set((d.userFavoriteIds ?? []).map(Number));
-    userLikedIds    = new Set((d.userLikedMvIds ?? []).map(Number));
 }
 
 // Update favorite set when user favorites/unfavorites via social.js
@@ -512,14 +502,9 @@ export function init() {
         fetchAndRender(currentPage);
     });
 
-    // Re-hydrate like buttons after AJAX card insertion
+    // Re-hydrate like buttons after AJAX card insertion (reviews only, not video cards)
     document.addEventListener('vinspe:cards:rendered', () => {
-        document.querySelectorAll('.btn-like[data-hydrated="1"]').forEach(btn => {
-            if (btn instanceof HTMLButtonElement) {
-                // Already has correct state from renderCard — just trigger reviews hydration
-                btn.dispatchEvent(new CustomEvent('vinspe:like:init', { bubbles: true }));
-            }
-        });
+        // Like buttons on video cards were removed; nothing to hydrate here
     });
 
     history.replaceState({ tab: currentTab, filters: activeFilters, page: currentPage }, '');

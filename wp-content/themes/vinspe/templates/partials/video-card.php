@@ -97,7 +97,6 @@ $fallbackBg = (string) ($mv->_gradient ?? $fallbackGradients[$id % count($fallba
             </span>
             <div class="video-card__actions" aria-label="<?php echo esc_attr($isEn ? 'Quick actions' : 'Acoes rapidas'); ?>">
                 <?php $music_video_id = $id; $is_favorite = in_array($id, $userFavoriteIds ?? [], true); include __DIR__ . '/favorite-button.php'; ?>
-                <?php $object_type = 'music_video'; $object_id = $id; $like_count = (int) ($mv->like_count ?? 0); $is_liked = !empty(($userLikedObjects ?? [])['music_video:' . $id]); include __DIR__ . '/like-button.php'; ?>
                 <?php include __DIR__ . '/add-to-list-button.php'; ?>
             </div>
         </div>

@@ -47,6 +47,162 @@ final class Bootstrap
         add_action('admin_menu',            [$this, 'registerMenus']);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
         add_action('admin_body_class',      [$this, 'addBodyClass']);
+        add_action('admin_init',            [$this, 'handleAdminActions']);
+    }
+
+    /**
+     * Handle admin actions (approve/reject contributions, publish/draft videos)
+     * BEFORE any output is sent, so wp_redirect() works correctly.
+     */
+    public function handleAdminActions(): void
+    {
+        // Only process on our admin pages
+        $page = sanitize_key($_GET['page'] ?? '');
+
+        // ── Contributions: approve/reject ──
+        if ($page === 'vinspe-contributions') {
+            $action = sanitize_key($_GET['action'] ?? '');
+            $id     = (int) ($_GET['id'] ?? 0);
+
+            if (in_array($action, ['approve', 'reject'], true) && $id > 0) {
+                if (!current_user_can(self::CAP)) wp_die('Acesso negado', 403);
+                check_admin_referer('vinspe_contribution_action');
+
+                global $wpdb;
+                $p = $wpdb->prefix;
+
+                $newStatus = $action === 'approve' ? 'approved' : 'rejected';
+                $rejection = $action === 'reject' ? sanitize_textarea_field($_GET['reason'] ?? 'Não atende aos critérios.') : null;
+
+                $data = ['status' => $newStatus];
+                if ($rejection !== null) $data['rejection_reason'] = $rejection;
+
+                $wpdb->update("{$p}mv_contributions", $data, ['id' => $id]);
+
+                // If approving, also apply the contribution payload
+                if ($action === 'approve') {
+                    $this->applyContributionPayload($id);
+                }
+
+                wp_redirect(add_query_arg(['page' => 'vinspe-contributions', 'status' => 'pending'], admin_url('admin.php')));
+                exit;
+            }
+        }
+
+        // ── Videos: publish/draft/set_featured ──
+        if ($page === 'vinspe-catalog') {
+            $action = sanitize_key($_GET['action'] ?? '');
+            $id     = (int) ($_GET['id'] ?? 0);
+
+            if (in_array($action, ['publish', 'draft', 'set_featured'], true) && $id > 0) {
+                if (!current_user_can(self::CAP)) wp_die('Acesso negado', 403);
+                check_admin_referer('vinspe_video_action');
+
+                global $wpdb;
+                $p = $wpdb->prefix;
+
+                if ($action === 'publish') {
+                    $wpdb->update("{$p}mv_music_videos", ['status' => 'published'], ['id' => $id]);
+                } elseif ($action === 'draft') {
+                    $wpdb->update("{$p}mv_music_videos", ['status' => 'draft'], ['id' => $id]);
+                } elseif ($action === 'set_featured') {
+                    update_option('vinspe_hero_video_mode', 'specific');
+                    update_option('vinspe_hero_video_id', $id);
+                }
+
+                wp_redirect(remove_query_arg(['action', 'id', '_wpnonce']));
+                exit;
+            }
+        }
+    }
+
+    /**
+     * Apply an approved contribution's payload to create the entity.
+     */
+    private function applyContributionPayload(int $contributionId): void
+    {
+        global $wpdb;
+        $p = $wpdb->prefix;
+
+        $contribution = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$p}mv_contributions WHERE id = %d",
+            $contributionId
+        ));
+
+        if (!$contribution) return;
+
+        $payload = json_decode($contribution->payload ?? '{}', true);
+        if (!is_array($payload) || empty($payload)) return;
+
+        $objectType = $contribution->object_type ?? '';
+
+        // Create the entity based on type
+        switch ($objectType) {
+            case 'artist':
+                $name = $payload['name'] ?? '';
+                if ($name === '') return;
+                $postId = wp_insert_post([
+                    'post_type'   => 'mv_artist',
+                    'post_title'  => sanitize_text_field($name),
+                    'post_status' => 'publish',
+                ]);
+                if (!is_wp_error($postId) && $postId > 0) {
+                    if (!empty($payload['country_code'])) {
+                        update_post_meta($postId, 'country_code', sanitize_text_field($payload['country_code']));
+                    }
+                    if (!empty($payload['bio'])) {
+                        wp_update_post(['ID' => $postId, 'post_content' => sanitize_textarea_field($payload['bio'])]);
+                    }
+                    if (!empty($payload['genre_name_new'])) {
+                        wp_set_object_terms($postId, sanitize_text_field($payload['genre_name_new']), 'mv_genre', true);
+                    } elseif (!empty($payload['genre_id'])) {
+                        wp_set_object_terms($postId, [(int) $payload['genre_id']], 'mv_genre');
+                    }
+                    $wpdb->update("{$p}mv_contributions", ['object_id' => $postId], ['id' => $contributionId]);
+                }
+                break;
+
+            case 'director':
+                $name = $payload['name'] ?? '';
+                if ($name === '') return;
+                $postId = wp_insert_post([
+                    'post_type'   => 'mv_director',
+                    'post_title'  => sanitize_text_field($name),
+                    'post_status' => 'publish',
+                ]);
+                if (!is_wp_error($postId) && $postId > 0) {
+                    if (!empty($payload['country_code'])) {
+                        update_post_meta($postId, 'country_code', sanitize_text_field($payload['country_code']));
+                    }
+                    if (!empty($payload['bio'])) {
+                        wp_update_post(['ID' => $postId, 'post_content' => sanitize_textarea_field($payload['bio'])]);
+                    }
+                    $wpdb->update("{$p}mv_contributions", ['object_id' => $postId], ['id' => $contributionId]);
+                }
+                break;
+
+            case 'studio':
+            case 'company':
+                $name = $payload['name'] ?? '';
+                if ($name === '') return;
+                $postId = wp_insert_post([
+                    'post_type'   => 'mv_studio',
+                    'post_title'  => sanitize_text_field($name),
+                    'post_status' => 'publish',
+                ]);
+                if (!is_wp_error($postId) && $postId > 0) {
+                    if (!empty($payload['country_code'])) {
+                        update_post_meta($postId, 'country_code', sanitize_text_field($payload['country_code']));
+                    }
+                    $wpdb->update("{$p}mv_contributions", ['object_id' => $postId], ['id' => $contributionId]);
+                }
+                break;
+
+            case 'music_video':
+                // Music video contributions are more complex — just mark as approved
+                // The admin can manually add the video from the catalog
+                break;
+        }
     }
 
     // ── Menus ─────────────────────────────────────────────────────────────
@@ -332,33 +488,11 @@ final class Bootstrap
         global $wpdb;
         $p = $wpdb->prefix;
 
-        $action   = sanitize_key($_GET['action'] ?? 'list');
         $search   = sanitize_text_field($_GET['s'] ?? '');
         $statusFilter = sanitize_key($_GET['status'] ?? '');
         $page     = max(1, (int) ($_GET['paged'] ?? 1));
         $perPage  = 25;
         $offset   = ($page - 1) * $perPage;
-
-        // ── Ações de status rápido ──
-        if ($action === 'publish' && !empty($_GET['id']) && check_admin_referer('vinspe_video_action')) {
-            $wpdb->update("{$p}mv_music_videos", ['status' => 'published'], ['id' => (int) $_GET['id']]);
-            wp_redirect(remove_query_arg(['action', 'id', '_wpnonce']));
-            exit;
-        }
-
-        if ($action === 'draft' && !empty($_GET['id']) && check_admin_referer('vinspe_video_action')) {
-            $wpdb->update("{$p}mv_music_videos", ['status' => 'draft'], ['id' => (int) $_GET['id']]);
-            wp_redirect(remove_query_arg(['action', 'id', '_wpnonce']));
-            exit;
-        }
-
-        // ── Salvar hero status ──
-        if ($action === 'set_featured' && !empty($_GET['id']) && check_admin_referer('vinspe_video_action')) {
-            update_option('vinspe_hero_video_mode', 'specific');
-            update_option('vinspe_hero_video_id', (int) $_GET['id']);
-            wp_redirect(remove_query_arg(['action', 'id', '_wpnonce']));
-            exit;
-        }
 
         // ── Query ──
         $where  = "WHERE 1=1";
@@ -436,22 +570,6 @@ final class Bootstrap
 
         global $wpdb;
         $p = $wpdb->prefix;
-
-        // ── Ações ──
-        $action = sanitize_key($_GET['action'] ?? '');
-        $id     = (int) ($_GET['id'] ?? 0);
-
-        if (in_array($action, ['approve', 'reject'], true) && $id > 0 && check_admin_referer('vinspe_contribution_action')) {
-            $newStatus = $action === 'approve' ? 'approved' : 'rejected';
-            $rejection = $action === 'reject' ? sanitize_textarea_field($_GET['reason'] ?? 'Não atende aos critérios.') : null;
-
-            $data = ['status' => $newStatus];
-            if ($rejection !== null) $data['rejection_reason'] = $rejection;
-
-            $wpdb->update("{$p}mv_contributions", $data, ['id' => $id]);
-            wp_redirect(remove_query_arg(['action', 'id', '_wpnonce', 'reason']));
-            exit;
-        }
 
         $statusFilter = sanitize_key($_GET['status'] ?? 'pending');
         $page    = max(1, (int) ($_GET['paged'] ?? 1));

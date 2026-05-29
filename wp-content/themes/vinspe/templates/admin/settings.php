@@ -106,7 +106,7 @@ $modeOptions = [
                     <div style="padding:12px 0;">
                         <?php
                         $quickLinks = [
-                            ['label'=>'Gerenciar videoclipes', 'url'=>add_query_arg('page','vinspe-videos',admin_url('admin.php'))],
+                            ['label'=>'Gerenciar videoclipes', 'url'=>add_query_arg('page','vinspe-catalog',admin_url('admin.php'))],
                             ['label'=>'Importar IMVDb',        'url'=>add_query_arg('page','mvp-importer',admin_url('tools.php'))],
                             ['label'=>'Gerenciar anúncios',    'url'=>add_query_arg('page','vinspe-ads',admin_url('admin.php'))],
                             ['label'=>'Usuários do site',      'url'=>admin_url('users.php')],

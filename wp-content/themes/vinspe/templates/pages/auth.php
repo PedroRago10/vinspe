@@ -62,7 +62,14 @@ $isEn = vinspe_lang() === 'en';
                 <p class="auth-form-subtitle"><?php echo $isEn ? 'Sign in to your account to continue.' : 'Entre na sua conta para continuar avaliando.'; ?></p>
             </div>
 
-            <?php if ($error) : ?><div class="auth-alert auth-alert--error" role="alert"><?php echo esc_html($error); ?></div><?php endif; ?>
+            <?php if ($success) : ?>
+            <div class="auth-alert auth-alert--success" role="status">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span><?php echo wp_kses($success, ['strong' => [], 'a' => ['href' => []]]); ?></span>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($error) : ?><div class="auth-alert auth-alert--error" role="alert"><?php echo wp_kses($error, ['a' => ['href' => []]]); ?></div><?php endif; ?>
 
             <form class="auth-form" method="post" novalidate>
                 <?php wp_nonce_field('vinspe_login'); ?>
@@ -111,6 +118,14 @@ $isEn = vinspe_lang() === 'en';
             <?php else : ?>
 
             <?php if ($error) : ?><div class="auth-alert auth-alert--error" role="alert"><?php echo esc_html($error); ?></div><?php endif; ?>
+
+            <?php if ($success) : ?>
+            <div class="auth-alert auth-alert--success" role="status">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span><?php echo wp_kses($success, ['strong' => [], 'a' => ['href' => []]]); ?></span>
+            </div>
+            <a href="<?php echo esc_url(vinspe_url('/entrar')); ?>" class="auth-submit auth-submit--outline"><?php echo $isEn ? 'Go to sign in' : 'Ir para o login'; ?></a>
+            <?php else : ?>
 
             <form class="auth-form" method="post" novalidate>
                 <?php wp_nonce_field('vinspe_register'); ?>
@@ -170,6 +185,7 @@ $isEn = vinspe_lang() === 'en';
 
                 <button type="submit" class="auth-submit"><?php echo $isEn ? 'Create account' : 'Criar conta grátis'; ?></button>
             </form>
+            <?php endif; ?> <?php /* end if !$success */ ?>
             <?php endif; ?>
             <p class="auth-switch"><?php echo $isEn ? 'Already have an account?' : 'Já tem conta?'; ?> <a href="<?php echo esc_url(vinspe_url('/entrar')); ?>"><?php echo $isEn ? 'Sign in' : 'Entrar'; ?></a></p>
 

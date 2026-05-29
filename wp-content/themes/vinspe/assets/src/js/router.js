@@ -49,6 +49,8 @@ export async function navigate(url, pushState = true) {
 
         if (newMain && curMain) {
             curMain.innerHTML = newMain.innerHTML;
+            // Sync classes from the new page's <main> (e.g. contribuir-page, mv-page, etc.)
+            curMain.className = newMain.className;
         }
 
         // Update <title>.

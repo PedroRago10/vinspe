@@ -215,19 +215,49 @@ $subRatingLabels = [
                     <?php if ($directorName !== '') :
                         $directorUrl = $directorSlug !== '' ? home_url('/diretor/' . $directorSlug) : null;
                     ?>
-                        <?php if ($directorUrl) : ?>
-                        <a class="mv-hero__meta-chip mv-hero__meta-chip--director mv-hero__meta-chip--link" href="<?php echo esc_url($directorUrl); ?>">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9C11.17 3.76 5.84 1.74 3.8 3.8c-2.04 2.04-.02 7.37 4.5 11.9 4.52 4.52 9.85 6.54 11.9 4.5z"/><path d="M15.7 15.7c4.52-4.53 6.54-9.86 4.5-11.9-2.04-2.04-7.37-.02-11.9 4.5"/></svg>
-                            <?php echo esc_html($directorName); ?>
-                        </a>
-                        <?php else : ?>
-                        <span class="mv-hero__meta-chip mv-hero__meta-chip--director">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9C11.17 3.76 5.84 1.74 3.8 3.8c-2.04 2.04-.02 7.37 4.5 11.9 4.52 4.52 9.85 6.54 11.9 4.5z"/><path d="M15.7 15.7c4.52-4.53 6.54-9.86 4.5-11.9-2.04-2.04-7.37-.02-11.9 4.5"/></svg>
-                            <?php echo esc_html($directorName); ?>
-                        </span>
-                        <?php endif; ?>
+                        <?php /* Diretor removido dos meta chips — aparece na Ficha Técnica expansível abaixo */ ?>
                     <?php endif; ?>
                 </div>
+
+                <!-- Ficha técnica expansível -->
+                <?php
+                $hasTechnicalInfo = $directorName !== '' || $releaseYear !== null || $durationStr !== '';
+                if ($hasTechnicalInfo) :
+                ?>
+                <details class="mv-hero__ficha" id="mv-ficha-tecnica">
+                    <summary class="mv-hero__ficha-toggle">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+                        <?php echo esc_html($isEn ? 'Technical sheet' : 'Ficha técnica'); ?>
+                        <svg class="mv-hero__ficha-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="mv-hero__ficha-body">
+                        <?php if ($directorName !== '') :
+                            $directorUrl = $directorSlug !== '' ? home_url('/diretor/' . $directorSlug) : null;
+                        ?>
+                        <div class="mv-hero__ficha-row">
+                            <span class="mv-hero__ficha-label"><?php echo esc_html($isEn ? 'Direction' : 'Direção'); ?></span>
+                            <?php if ($directorUrl) : ?>
+                                <a class="mv-hero__ficha-value mv-hero__ficha-value--link" href="<?php echo esc_url($directorUrl); ?>"><?php echo esc_html($directorName); ?></a>
+                            <?php else : ?>
+                                <span class="mv-hero__ficha-value"><?php echo esc_html($directorName); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($releaseYear !== null) : ?>
+                        <div class="mv-hero__ficha-row">
+                            <span class="mv-hero__ficha-label"><?php echo esc_html($isEn ? 'Year' : 'Ano'); ?></span>
+                            <span class="mv-hero__ficha-value"><?php echo esc_html((string) $releaseYear); ?></span>
+                        </div>
+                        <?php endif; ?>
+                        <?php if ($durationStr !== '') : ?>
+                        <div class="mv-hero__ficha-row">
+                            <span class="mv-hero__ficha-label"><?php echo esc_html($isEn ? 'Duration' : 'Duração'); ?></span>
+                            <span class="mv-hero__ficha-value"><?php echo esc_html($durationStr); ?></span>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </details>
+                <?php endif; ?>
 
                 <!-- Action buttons -->
                 <div class="mv-hero__actions" role="group" aria-label="<?php echo esc_attr($isEn ? 'Actions' : 'Ações'); ?>">
@@ -241,7 +271,6 @@ $subRatingLabels = [
                     include get_template_directory() . '/templates/partials/favorite-button.php';
                     include get_template_directory() . '/templates/partials/add-to-list-button.php';
                     ?>
-                    <?php $object_type = 'music_video'; $object_id = $mvId; $like_count = $likeCount; $is_liked = $isLiked; include get_template_directory() . '/templates/partials/like-button.php'; ?>
                 </div>
 
                 <!-- Descrição -->

@@ -16,7 +16,7 @@ $statusCounts = $statusCounts ?? [];
 $perPage      = $perPage ?? 25;
 
 $statusLabels = ['all' => 'Todos', 'published' => 'Publicados', 'draft' => 'Rascunho', 'pending' => 'Pendentes'];
-$currentUrl   = add_query_arg('page', 'vinspe-videos', admin_url('admin.php'));
+$currentUrl   = add_query_arg('page', 'vinspe-catalog', admin_url('admin.php'));
 ?>
 <div class="wrap vinspe-admin-page">
 
@@ -57,7 +57,7 @@ $currentUrl   = add_query_arg('page', 'vinspe-videos', admin_url('admin.php'));
 
         <!-- Search -->
         <form method="get" style="margin-left:auto;">
-            <input type="hidden" name="page" value="vinspe-videos">
+            <input type="hidden" name="page" value="vinspe-catalog">
             <?php if ($statusFilter) : ?><input type="hidden" name="status" value="<?php echo esc_attr($statusFilter); ?>"><?php endif; ?>
             <div style="display:flex;gap:0;">
                 <input type="search" name="s" value="<?php echo esc_attr($search); ?>" placeholder="Buscar vídeos, artistas…"

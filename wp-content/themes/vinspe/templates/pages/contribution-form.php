@@ -144,12 +144,14 @@ $isEn = vinspe_lang() === 'en';
                                 </div>
                                 <div class="form-field">
                                     <label for="new-mv-artist">Artista</label>
-                                    <select id="new-mv-artist" name="artist_id">
+                                    <select id="new-mv-artist" name="artist_id" data-new-entry-trigger="new-mv-artist-name">
                                         <option value="">Selecionar artista…</option>
                                         <?php foreach ($existingArtists as $a) : ?>
                                         <option value="<?php echo esc_attr((string)$a->ID); ?>"><?php echo esc_html((string)$a->name); ?></option>
                                         <?php endforeach; ?>
+                                        <option value="__new__">+ Artista não listado…</option>
                                     </select>
+                                    <input type="text" id="new-mv-artist-name" name="artist_name_new" placeholder="Nome do artista" autocomplete="off" class="form-field__new-entry" hidden data-new-entry-field>
                                 </div>
                                 <div class="form-field">
                                     <label for="new-mv-director">Diretor</label>
@@ -166,12 +168,14 @@ $isEn = vinspe_lang() === 'en';
                                 </div>
                                 <div class="form-field">
                                     <label for="new-mv-genre">Gênero</label>
-                                    <select id="new-mv-genre" name="genre_id">
+                                    <select id="new-mv-genre" name="genre_id" data-new-entry-trigger="new-mv-genre-name">
                                         <option value="">Selecionar gênero…</option>
                                         <?php foreach ($genres as $genre) : ?>
                                         <option value="<?php echo esc_attr((string)$genre->term_id); ?>"><?php echo esc_html((string)$genre->name); ?></option>
                                         <?php endforeach; ?>
+                                        <option value="__new__">+ Gênero não listado…</option>
                                     </select>
+                                    <input type="text" id="new-mv-genre-name" name="genre_name_new" placeholder="Nome do gênero (ex: K-pop)" autocomplete="off" class="form-field__new-entry" hidden data-new-entry-field>
                                 </div>
                                 <div class="form-field">
                                     <label for="new-mv-country">País</label>
@@ -221,12 +225,14 @@ $isEn = vinspe_lang() === 'en';
                                 </div>
                                 <div class="form-field">
                                     <label for="new-artist-genre">Gênero principal</label>
-                                    <select id="new-artist-genre" name="genre_id">
+                                    <select id="new-artist-genre" name="genre_id" data-new-entry-trigger="new-artist-genre-name">
                                         <option value="">Selecionar gênero…</option>
                                         <?php foreach ($genres as $genre) : ?>
                                         <option value="<?php echo esc_attr((string)$genre->term_id); ?>"><?php echo esc_html((string)$genre->name); ?></option>
                                         <?php endforeach; ?>
+                                        <option value="__new__">+ Gênero não listado…</option>
                                     </select>
+                                    <input type="text" id="new-artist-genre-name" name="genre_name_new" placeholder="Nome do gênero (ex: K-pop)" autocomplete="off" class="form-field__new-entry" hidden data-new-entry-field>
                                 </div>
                                 <div class="form-field form-field--full">
                                     <label for="new-artist-bio">Biografia</label>

@@ -20,6 +20,10 @@ import { vinspeConfirm } from '../utils/confirm.js';
 /**
  * Initialise the interactive star-rating widget.
  *
+ * Supports half-star precision: each star has a hidden left-half button
+ * (.rating-input__star--half) and a visible full button (.rating-input__star--full).
+ * Clicking the half button sets value N-0.5; clicking the full button sets value N.
+ *
  * @param {HTMLElement} container
  */
 function initRatingWidget(container) {
@@ -34,6 +38,26 @@ function initRatingWidget(container) {
 
     if (!stars.length || !hiddenInput) return;
 
+    // Inject SVG gradient for half-star display (once per page)
+    if (!document.getElementById('half-star-gradient-defs')) {
+        const svgDefs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svgDefs.setAttribute('id', 'half-star-gradient-defs');
+        svgDefs.setAttribute('aria-hidden', 'true');
+        svgDefs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;';
+        svgDefs.innerHTML = `<defs>
+            <linearGradient id="half-star-gradient" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="50%" stop-color="var(--star-color-filled, #f6b73c)"/>
+                <stop offset="50%" stop-color="transparent"/>
+            </linearGradient>
+        </defs>`;
+        document.body.prepend(svgDefs);
+    }
+
+    // Keyboard navigation: only full-star buttons are in tab order
+    const fullStars = /** @type {HTMLButtonElement[]} */ (
+        [...stars].filter(s => s.classList.contains('rating-input__star--full'))
+    );
+
     stars.forEach((star, index) => {
         star.addEventListener('click', () => {
             const value = parseFloat(star.dataset.value ?? '0');
@@ -44,16 +68,19 @@ function initRatingWidget(container) {
             updateStarDisplay(stars, value);
             container.setAttribute('aria-valuenow', String(value));
         });
+    });
 
+    // Keyboard navigation on full-star buttons only
+    fullStars.forEach((star, index) => {
         star.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
                 e.preventDefault();
-                const next = stars[index + 1];
+                const next = fullStars[index + 1];
                 if (next) next.focus();
             }
             if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
                 e.preventDefault();
-                const prev = stars[index - 1];
+                const prev = fullStars[index - 1];
                 if (prev) prev.focus();
             }
         });
@@ -63,14 +90,23 @@ function initRatingWidget(container) {
 /**
  * Update star visual state.
  *
+ * For half-star widgets: full stars light up when value >= their data-value.
+ * Half-star buttons (left half) light up when value >= their data-value.
+ *
  * @param {NodeListOf<HTMLButtonElement>} stars
  * @param {number} value  Selected value (0–10).
  */
 function updateStarDisplay(stars, value) {
     stars.forEach((star) => {
         const starVal = parseFloat(star.dataset.value ?? '0');
-        star.classList.toggle('is-active', starVal <= value);
-        star.setAttribute('aria-pressed', starVal <= value ? 'true' : 'false');
+        const isActive = value >= starVal - 0.001; // small epsilon for float comparison
+        star.classList.toggle('is-active', isActive);
+        star.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        // Update SVG fill for full-star buttons
+        if (star.classList.contains('rating-input__star--full')) {
+            const svg = star.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isActive ? 'currentColor' : 'none');
+        }
     });
 }
 
@@ -181,6 +217,12 @@ async function toggleLike(btn) {
         });
 
     } catch (err) {
+        if (err.status === 401) {
+            const loginUrl = (window.vinspeCfg?.loginUrl ?? '/entrar')
+                + '?redirect_to=' + encodeURIComponent(window.location.href);
+            window.location.href = loginUrl;
+            return;
+        }
         dispatch('vinspe:toast', { message: err.message, type: 'error' });
     } finally {
         btn.disabled = false;

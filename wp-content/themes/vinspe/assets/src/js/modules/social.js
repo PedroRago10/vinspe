@@ -52,7 +52,10 @@ async function toggleFavorite(btn) {
         });
     } catch (err) {
         if (err.status === 401) {
-            dispatch('vinspe:toast', { message: window.vinspeLang === 'en' ? 'Sign in to favorite.' : 'Faça login para favoritar.', type: 'info' });
+            // Redireciona para login com retorno à página atual
+            const loginUrl = (window.vinspeCfg?.loginUrl ?? '/entrar')
+                + '?redirect_to=' + encodeURIComponent(window.location.href);
+            window.location.href = loginUrl;
         } else {
             console.error('[Social] Favorite toggle failed:', err);
         }

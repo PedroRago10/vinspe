@@ -359,6 +359,222 @@ function setUploadBusy(type, busy) {
     btn.setAttribute('aria-busy', String(busy));
 }
 
+// ── Image Crop Modal ──────────────────────────────────────────────────────────
+
+/**
+ * Opens a modal with a draggable/resizable crop area.
+ * Returns a Promise<Blob> with the cropped image.
+ *
+ * @param {File} file - The image file to crop
+ * @param {number} aspectRatio - Width/height ratio (1 for avatar, 3 for banner)
+ * @param {string} type - 'avatar' or 'banner'
+ * @param {boolean} isEn - Language flag
+ * @returns {Promise<Blob>}
+ */
+function openCropModal(file, aspectRatio, type, isEn) {
+    return new Promise((resolve, reject) => {
+        // Create modal DOM
+        const modal = document.createElement('div');
+        modal.className = 'crop-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', isEn ? 'Crop image' : 'Recortar imagem');
+
+        modal.innerHTML = `
+            <div class="crop-modal__backdrop"></div>
+            <div class="crop-modal__panel">
+                <div class="crop-modal__header">
+                    <h3 class="crop-modal__title">${isEn ? 'Adjust your photo' : 'Ajuste sua foto'}</h3>
+                    <button type="button" class="crop-modal__close" aria-label="${isEn ? 'Cancel' : 'Cancelar'}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+                <div class="crop-modal__canvas-wrap">
+                    <canvas class="crop-modal__canvas"></canvas>
+                    <div class="crop-modal__overlay">
+                        <div class="crop-modal__crop-area ${type === 'avatar' ? 'crop-modal__crop-area--circle' : ''}"></div>
+                    </div>
+                </div>
+                <div class="crop-modal__controls">
+                    <label class="crop-modal__zoom-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                        <input type="range" class="crop-modal__zoom" min="100" max="300" value="100" step="1">
+                    </label>
+                </div>
+                <div class="crop-modal__actions">
+                    <button type="button" class="btn btn--outline crop-modal__cancel">${isEn ? 'Cancel' : 'Cancelar'}</button>
+                    <button type="button" class="btn btn--primary crop-modal__confirm">${isEn ? 'Apply' : 'Aplicar'}</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+        document.body.style.overflow = 'hidden';
+
+        // Load image
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.src = objectUrl;
+
+        const canvas = modal.querySelector('.crop-modal__canvas');
+        const ctx = canvas.getContext('2d');
+        const cropArea = modal.querySelector('.crop-modal__crop-area');
+        const zoomInput = modal.querySelector('.crop-modal__zoom');
+
+        let imgW = 0, imgH = 0;
+        let offsetX = 0, offsetY = 0;
+        let scale = 1;
+        let dragging = false;
+        let dragStartX = 0, dragStartY = 0;
+        let startOffsetX = 0, startOffsetY = 0;
+
+        function getCanvasSize() {
+            const wrap = modal.querySelector('.crop-modal__canvas-wrap');
+            return { w: wrap.clientWidth, h: wrap.clientHeight };
+        }
+
+        function getCropRect() {
+            const { w: cw, h: ch } = getCanvasSize();
+            // Crop area is 80% of the smaller dimension
+            let cropW, cropH;
+            if (aspectRatio >= 1) {
+                cropW = Math.min(cw * 0.85, ch * 0.85 * aspectRatio);
+                cropH = cropW / aspectRatio;
+            } else {
+                cropH = Math.min(ch * 0.85, cw * 0.85 / aspectRatio);
+                cropW = cropH * aspectRatio;
+            }
+            return {
+                x: (cw - cropW) / 2,
+                y: (ch - cropH) / 2,
+                w: cropW,
+                h: cropH,
+            };
+        }
+
+        function draw() {
+            const { w: cw, h: ch } = getCanvasSize();
+            canvas.width = cw * 2;
+            canvas.height = ch * 2;
+            canvas.style.width = cw + 'px';
+            canvas.style.height = ch + 'px';
+            ctx.scale(2, 2);
+
+            // Draw image centered with offset and scale
+            const drawW = imgW * scale;
+            const drawH = imgH * scale;
+            const drawX = (cw - drawW) / 2 + offsetX;
+            const drawY = (ch - drawH) / 2 + offsetY;
+
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+            // Update crop area position
+            const crop = getCropRect();
+            cropArea.style.width = crop.w + 'px';
+            cropArea.style.height = crop.h + 'px';
+            cropArea.style.left = crop.x + 'px';
+            cropArea.style.top = crop.y + 'px';
+        }
+
+        img.onload = () => {
+            imgW = img.naturalWidth;
+            imgH = img.naturalHeight;
+
+            const { w: cw, h: ch } = getCanvasSize();
+            // Fit image to fill the crop area
+            const crop = getCropRect();
+            const fitScale = Math.max(crop.w / imgW, crop.h / imgH);
+            scale = fitScale;
+            zoomInput.min = Math.round(fitScale * 100);
+            zoomInput.value = Math.round(fitScale * 100);
+            zoomInput.max = Math.round(fitScale * 100 * 3);
+
+            draw();
+            URL.revokeObjectURL(objectUrl);
+        };
+
+        // Zoom
+        zoomInput.addEventListener('input', () => {
+            scale = parseInt(zoomInput.value, 10) / 100;
+            draw();
+        });
+
+        // Drag to pan
+        const overlay = modal.querySelector('.crop-modal__overlay');
+        overlay.addEventListener('pointerdown', e => {
+            dragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            startOffsetX = offsetX;
+            startOffsetY = offsetY;
+            overlay.setPointerCapture(e.pointerId);
+            overlay.style.cursor = 'grabbing';
+        });
+
+        overlay.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            offsetX = startOffsetX + (e.clientX - dragStartX);
+            offsetY = startOffsetY + (e.clientY - dragStartY);
+            draw();
+        });
+
+        overlay.addEventListener('pointerup', e => {
+            dragging = false;
+            overlay.releasePointerCapture(e.pointerId);
+            overlay.style.cursor = 'grab';
+        });
+
+        // Confirm crop
+        const confirmBtn = modal.querySelector('.crop-modal__confirm');
+        confirmBtn.addEventListener('click', () => {
+            const crop = getCropRect();
+            const { w: cw, h: ch } = getCanvasSize();
+
+            // Calculate the source rect on the original image
+            const drawW = imgW * scale;
+            const drawH = imgH * scale;
+            const drawX = (cw - drawW) / 2 + offsetX;
+            const drawY = (ch - drawH) / 2 + offsetY;
+
+            // Crop rect in draw coordinates → source image coordinates
+            const srcX = (crop.x - drawX) / scale;
+            const srcY = (crop.y - drawY) / scale;
+            const srcW = crop.w / scale;
+            const srcH = crop.h / scale;
+
+            // Output size
+            const outW = type === 'avatar' ? 400 : 1200;
+            const outH = Math.round(outW / aspectRatio);
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+
+            outCanvas.toBlob(blob => {
+                cleanup();
+                resolve(blob);
+            }, 'image/jpeg', 0.92);
+        });
+
+        // Cancel
+        function cleanup() {
+            document.body.removeChild(modal);
+            document.body.style.overflow = '';
+        }
+
+        modal.querySelector('.crop-modal__close').addEventListener('click', () => { cleanup(); reject(); });
+        modal.querySelector('.crop-modal__cancel').addEventListener('click', () => { cleanup(); reject(); });
+        modal.querySelector('.crop-modal__backdrop').addEventListener('click', () => { cleanup(); reject(); });
+
+        // Escape key
+        const onKey = e => { if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); cleanup(); reject(); } };
+        document.addEventListener('keydown', onKey);
+    });
+}
+
 function triggerUpload(type) {
     const input = document.createElement('input');
     input.type   = 'file';
@@ -392,11 +608,21 @@ function triggerUpload(type) {
             return;
         }
 
+        // ── Abrir modal de crop ───────────────────────────────────
+        const aspectRatio = type === 'avatar' ? 1 : 3; // avatar: 1:1, banner: 3:1
+        let croppedBlob;
+        try {
+            croppedBlob = await openCropModal(file, aspectRatio, type, isEn);
+        } catch {
+            // Usuário cancelou
+            return;
+        }
+
         const data = JSON.parse(document.getElementById('perfil-data')?.textContent ?? '{}');
         if (!data.profileUserId) return;
 
         const fd = new FormData();
-        fd.append('file', file);
+        fd.append('file', croppedBlob, file.name);
 
         const endpoint = `${data.apiBase}/users/${data.profileUserId}/${type}`;
         const nonce    = data.nonce ?? '';
@@ -405,21 +631,18 @@ function triggerUpload(type) {
         if (type === 'avatar') {
             const avatarEl = document.querySelector('.perfil-hero__avatar, .perfil-hero__avatar--fallback');
             if (avatarEl) {
-                const reader = new FileReader();
-                reader.onload = ev => {
-                    if (avatarEl.tagName === 'IMG') {
-                        avatarEl.src = ev.target.result;
-                    } else {
-                        const img = document.createElement('img');
-                        img.src       = ev.target.result;
-                        img.className = 'perfil-hero__avatar';
-                        img.width     = 100;
-                        img.height    = 100;
-                        img.alt       = '';
-                        avatarEl.replaceWith(img);
-                    }
-                };
-                reader.readAsDataURL(file);
+                const previewUrl = URL.createObjectURL(croppedBlob);
+                if (avatarEl.tagName === 'IMG') {
+                    avatarEl.src = previewUrl;
+                } else {
+                    const img = document.createElement('img');
+                    img.src       = previewUrl;
+                    img.className = 'perfil-hero__avatar';
+                    img.width     = 100;
+                    img.height    = 100;
+                    img.alt       = '';
+                    avatarEl.replaceWith(img);
+                }
             }
         }
 
@@ -464,6 +687,30 @@ function triggerUpload(type) {
                     banner.style.backgroundImage    = `linear-gradient(to bottom, rgba(8,7,9,0) 40%, #080709 100%), url(${url})`;
                     banner.style.backgroundSize     = 'cover';
                     banner.style.backgroundPosition = 'center';
+                }
+            }
+
+            // Atualiza o avatar no header desktop e mobile drawer após upload
+            if (type === 'avatar' && url) {
+                // Header desktop: botão do avatar no menu
+                const headerAvatarImgs = document.querySelectorAll(
+                    '.site-header__avatar-btn .user-avatar img, .user-menu-dropdown__avatar-wrap .user-avatar img'
+                );
+                headerAvatarImgs.forEach(img => { img.src = url; });
+
+                // Mobile drawer
+                const drawerAvatar = document.querySelector('.mobile-nav-drawer__avatar');
+                if (drawerAvatar instanceof HTMLImageElement) {
+                    drawerAvatar.src = url;
+                } else if (drawerAvatar) {
+                    // Era fallback (div), substitui por img
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = '';
+                    img.className = 'mobile-nav-drawer__avatar';
+                    img.width = 40;
+                    img.height = 40;
+                    drawerAvatar.replaceWith(img);
                 }
             }
 
