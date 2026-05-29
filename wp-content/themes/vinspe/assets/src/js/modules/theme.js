@@ -39,8 +39,8 @@ function resolveTheme() {
         return stored;
     }
 
-    // 3. System preference.
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // 3. System preference — fallback to dark.
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'dark';
 }
 
 /**

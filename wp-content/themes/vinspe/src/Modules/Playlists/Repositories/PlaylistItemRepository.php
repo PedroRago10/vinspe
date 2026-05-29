@@ -122,7 +122,19 @@ final class PlaylistItemRepository
             ['%d', '%d', '%d'],
         );
 
-        return (int) $this->wpdb->insert_id;
+        $newId = (int) $this->wpdb->insert_id;
+
+        // Mantém item_count desnormalizado em mv_playlists
+        $playlistTable = $this->wpdb->prefix . 'mv_playlists';
+        $this->wpdb->query(
+            $this->wpdb->prepare(
+                "UPDATE `{$playlistTable}` SET item_count = (SELECT COUNT(*) FROM `{$table}` WHERE playlist_id = %d) WHERE id = %d",
+                $playlistId,
+                $playlistId,
+            ),
+        );
+
+        return $newId;
     }
 
     /**
@@ -146,7 +158,19 @@ final class PlaylistItemRepository
             ['%d', '%d'],
         );
 
-        return $affected !== false && $affected > 0;
+        if ($affected !== false && $affected > 0) {
+            $playlistTable = $this->wpdb->prefix . 'mv_playlists';
+            $this->wpdb->query(
+                $this->wpdb->prepare(
+                    "UPDATE `{$playlistTable}` SET item_count = GREATEST(0, (SELECT COUNT(*) FROM `{$table}` WHERE playlist_id = %d)) WHERE id = %d",
+                    $playlistId,
+                    $playlistId,
+                ),
+            );
+            return true;
+        }
+
+        return false;
     }
 
     /**

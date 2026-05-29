@@ -39,7 +39,7 @@ class LikeRepository
     {
         $result = $this->wpdb->query(
             $this->wpdb->prepare(
-                'INSERT IGNORE INTO `%i` (user_id, object_type, object_id, created_at)
+                'INSERT IGNORE INTO %i (user_id, object_type, object_id, created_at)
                  VALUES (%d, %s, %d, NOW())',
                 $this->table(),
                 $userId,
@@ -62,7 +62,7 @@ class LikeRepository
     {
         $result = $this->wpdb->query(
             $this->wpdb->prepare(
-                'DELETE FROM `%i` WHERE user_id = %d AND object_type = %s AND object_id = %d',
+                'DELETE FROM %i WHERE user_id = %d AND object_type = %s AND object_id = %d',
                 $this->table(),
                 $userId,
                 $objectType,
@@ -86,7 +86,7 @@ class LikeRepository
     {
         $count = $this->wpdb->get_var(
             $this->wpdb->prepare(
-                'SELECT COUNT(*) FROM `%i` WHERE object_type = %s AND object_id = %d',
+                'SELECT COUNT(*) FROM %i WHERE object_type = %s AND object_id = %d',
                 $this->table(),
                 $objectType,
                 $objectId,
@@ -103,7 +103,7 @@ class LikeRepository
     {
         $count = $this->wpdb->get_var(
             $this->wpdb->prepare(
-                'SELECT COUNT(*) FROM `%i`
+                'SELECT COUNT(*) FROM %i
                  WHERE user_id = %d AND object_type = %s AND object_id = %d',
                 $this->table(),
                 $userId,

@@ -22,7 +22,7 @@ use Vinspe\Modules\Social\Services\LikeService;
 final class LikeRestController
 {
     private const NAMESPACE = 'mvp/v1';
-    private const ALLOWED_TYPES = ['music_video', 'review', 'list', 'playlist'];
+    private const ALLOWED_TYPES = ['music_video', 'review', 'playlist', 'comment'];
 
     public function __construct(
         private readonly LikeService $likeService,
@@ -46,10 +46,18 @@ final class LikeRestController
             self::NAMESPACE,
             '/likes/(?P<object_type>[a-z_]+)/(?P<object_id>\d+)',
             [
-                'methods'             => \WP_REST_Server::DELETABLE,
-                'callback'            => [$this, 'unlikeGeneric'],
-                'permission_callback' => [$this, 'requireAuth'],
-                'args'                => $this->pathArgs(),
+                [
+                    'methods'             => \WP_REST_Server::READABLE,
+                    'callback'            => [$this, 'getGeneric'],
+                    'permission_callback' => '__return_true',
+                    'args'                => $this->pathArgs(),
+                ],
+                [
+                    'methods'             => \WP_REST_Server::DELETABLE,
+                    'callback'            => [$this, 'unlikeGeneric'],
+                    'permission_callback' => [$this, 'requireAuth'],
+                    'args'                => $this->pathArgs(),
+                ],
             ],
         );
 
@@ -57,6 +65,12 @@ final class LikeRestController
             self::NAMESPACE,
             '/music-videos/(?P<id>\d+)/likes',
             [
+                [
+                    'methods'             => \WP_REST_Server::READABLE,
+                    'callback'            => [$this, 'getMusicVideo'],
+                    'permission_callback' => '__return_true',
+                    'args'                => $this->musicVideoArgs(),
+                ],
                 [
                     'methods'             => \WP_REST_Server::CREATABLE,
                     'callback'            => [$this, 'likeMusicVideo'],
@@ -109,9 +123,22 @@ final class LikeRestController
         );
     }
 
+    public function getGeneric(\WP_REST_Request $request): \WP_REST_Response
+    {
+        return $this->status(
+            (string) $request->get_param('object_type'),
+            (int) $request->get_param('object_id'),
+        );
+    }
+
     public function likeMusicVideo(\WP_REST_Request $request): \WP_REST_Response
     {
         return $this->toggle('music_video', (int) $request->get_param('id'), true);
+    }
+
+    public function getMusicVideo(\WP_REST_Request $request): \WP_REST_Response
+    {
+        return $this->status('music_video', (int) $request->get_param('id'));
     }
 
     public function unlikeMusicVideo(\WP_REST_Request $request): \WP_REST_Response
@@ -155,9 +182,42 @@ final class LikeRestController
         );
     }
 
+    private function status(string $objectType, int $objectId): \WP_REST_Response
+    {
+        $objectType = $this->normaliseObjectType($objectType);
+
+        if (!in_array($objectType, self::ALLOWED_TYPES, true)) {
+            return new \WP_REST_Response(
+                ResponseFactory::error([[
+                    'message' => 'Unsupported like object type.',
+                    'code'    => 'invalid_object_type',
+                    'field'   => 'object_type',
+                ]]),
+                422,
+            );
+        }
+
+        $userId = get_current_user_id();
+
+        $response = new \WP_REST_Response(
+            ResponseFactory::success([
+                'object_type' => $objectType,
+                'object_id'   => $objectId,
+                'liked'       => $userId > 0 && $this->likeRepo->existsLike($userId, $objectType, $objectId),
+                'like_count'  => $this->likeRepo->countByObject($objectType, $objectId),
+            ]),
+            200,
+        );
+
+        $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->header('Pragma', 'no-cache');
+
+        return $response;
+    }
+
     private function normaliseObjectType(string $objectType): string
     {
-        return $objectType === 'playlist' ? 'list' : $objectType;
+        return $objectType === 'list' ? 'playlist' : $objectType;
     }
 
     /**

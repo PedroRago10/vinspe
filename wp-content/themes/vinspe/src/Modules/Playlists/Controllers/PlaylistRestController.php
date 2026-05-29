@@ -30,7 +30,9 @@ final class PlaylistRestController
     public function __construct(
         private readonly PlaylistService    $playlistService,
         private readonly PlaylistRepository $playlistRepo,
+        private readonly \Vinspe\Modules\Playlists\Repositories\PlaylistItemRepository $itemRepo,
         private readonly ResponseFactory    $responseFactory,
+        private readonly \Vinspe\Modules\Playlists\Repositories\ListCommentRepository $commentRepo,
     ) {}
 
     // -------------------------------------------------------------------------
@@ -55,9 +57,14 @@ final class PlaylistRestController
                     'methods'             => \WP_REST_Server::READABLE,
                     'callback'            => [$this, 'listPlaylists'],
                     'permission_callback' => '__return_true',
-                    'args'                => $this->paginationArgs(),
+                    'args'                => array_merge($this->paginationArgs(), [
+                        'order' => [
+                            'required'          => false,
+                            'default'           => 'recent',
+                            'validate_callback' => static fn ($v) => in_array($v, ['recent', 'popular'], true),
+                        ],
+                    ]),
                 ],
-                // POST /mvp/v1/playlists — authenticated, creates a playlist
                 [
                     'methods'             => \WP_REST_Server::CREATABLE,
                     'callback'            => [$this, 'createPlaylist'],
@@ -67,9 +74,19 @@ final class PlaylistRestController
             ],
         );
 
-        // GET /mvp/v1/playlists/{id} — public for public playlists; 403 if private and not owner
-        // PUT /mvp/v1/playlists/{id} — authenticated, updates playlist
-        // DELETE /mvp/v1/playlists/{id} — authenticated, deletes playlist
+        // GET /mvp/v1/playlists/feed — social feed (authenticated)
+        register_rest_route(
+            self::NAMESPACE,
+            '/playlists/feed',
+            [
+                'methods'             => \WP_REST_Server::READABLE,
+                'callback'            => [$this, 'socialFeed'],
+                'permission_callback' => [$this, 'requireAuth'],
+                'args'                => $this->paginationArgs(),
+            ],
+        );
+
+        // GET/PUT/DELETE /mvp/v1/playlists/{id}
         register_rest_route(
             self::NAMESPACE,
             '/playlists/(?P<id>\d+)',
@@ -84,10 +101,7 @@ final class PlaylistRestController
                     'methods'             => \WP_REST_Server::EDITABLE,
                     'callback'            => [$this, 'updatePlaylist'],
                     'permission_callback' => [$this, 'requireAuth'],
-                    'args'                => array_merge(
-                        $this->idArg(),
-                        $this->updatePlaylistArgs(),
-                    ),
+                    'args'                => array_merge($this->idArg(), $this->updatePlaylistArgs()),
                 ],
                 [
                     'methods'             => \WP_REST_Server::DELETABLE,
@@ -98,18 +112,111 @@ final class PlaylistRestController
             ],
         );
 
-        // POST /mvp/v1/playlists/{id}/items — authenticated, adds item to playlist
+        // POST /mvp/v1/playlists/{id}/items
         register_rest_route(
             self::NAMESPACE,
             '/playlists/(?P<id>\d+)/items',
             [
-                'methods'             => \WP_REST_Server::CREATABLE,
-                'callback'            => [$this, 'addItem'],
+                [
+                    'methods'             => \WP_REST_Server::CREATABLE,
+                    'callback'            => [$this, 'addItem'],
+                    'permission_callback' => [$this, 'requireAuth'],
+                    'args'                => array_merge($this->idArg(), $this->addItemArgs()),
+                ],
+            ],
+        );
+
+        // DELETE /mvp/v1/playlists/{id}/items/{item_id}
+        register_rest_route(
+            self::NAMESPACE,
+            '/playlists/(?P<id>\d+)/items/(?P<item_id>\d+)',
+            [
+                'methods'             => \WP_REST_Server::DELETABLE,
+                'callback'            => [$this, 'removeItem'],
                 'permission_callback' => [$this, 'requireAuth'],
-                'args'                => array_merge(
-                    $this->idArg(),
-                    $this->addItemArgs(),
-                ),
+                'args'                => array_merge($this->idArg(), [
+                    'item_id' => [
+                        'required'          => true,
+                        'validate_callback' => static fn ($v) => is_numeric($v) && (int) $v > 0,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ]),
+            ],
+        );
+
+        // GET/POST /mvp/v1/playlists/{id}/comments
+        register_rest_route(
+            self::NAMESPACE,
+            '/playlists/(?P<id>\d+)/comments',
+            [
+                [
+                    'methods'             => \WP_REST_Server::READABLE,
+                    'callback'            => [$this, 'listComments'],
+                    'permission_callback' => '__return_true',
+                    'args'                => array_merge($this->idArg(), $this->paginationArgs()),
+                ],
+                [
+                    'methods'             => \WP_REST_Server::CREATABLE,
+                    'callback'            => [$this, 'addComment'],
+                    'permission_callback' => [$this, 'requireAuth'],
+                    'args'                => array_merge($this->idArg(), [
+                        'body' => [
+                            'required'          => true,
+                            'type'              => 'string',
+                            'sanitize_callback' => 'sanitize_textarea_field',
+                        ],
+                    ]),
+                ],
+            ],
+        );
+
+        // DELETE /mvp/v1/playlists/{id}/comments/{comment_id}
+        register_rest_route(
+            self::NAMESPACE,
+            '/playlists/(?P<id>\d+)/comments/(?P<comment_id>\d+)',
+            [
+                'methods'             => \WP_REST_Server::DELETABLE,
+                'callback'            => [$this, 'deleteComment'],
+                'permission_callback' => [$this, 'requireAuth'],
+                'args'                => array_merge($this->idArg(), [
+                    'comment_id' => [
+                        'required'          => true,
+                        'validate_callback' => static fn ($v) => is_numeric($v) && (int) $v > 0,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ]),
+            ],
+        );
+
+        // POST /mvp/v1/playlists/{id}/like — toggle like na lista
+        register_rest_route(
+            self::NAMESPACE,
+            '/playlists/(?P<id>\d+)/like',
+            [
+                [
+                    'methods'             => \WP_REST_Server::CREATABLE,
+                    'callback'            => [$this, 'likePlaylist'],
+                    'permission_callback' => [$this, 'requireAuth'],
+                    'args'                => $this->idArg(),
+                ],
+                [
+                    'methods'             => \WP_REST_Server::DELETABLE,
+                    'callback'            => [$this, 'unlikePlaylist'],
+                    'permission_callback' => [$this, 'requireAuth'],
+                    'args'                => $this->idArg(),
+                ],
+            ],
+        );
+
+        // GET /mvp/v1/users/me/playlists
+        register_rest_route(
+            self::NAMESPACE,
+            '/users/me/playlists',
+            [
+                'methods'             => \WP_REST_Server::READABLE,
+                'callback'            => [$this, 'listCurrentUserPlaylists'],
+                'permission_callback' => [$this, 'requireAuth'],
+                'args'                => $this->paginationArgs(),
             ],
         );
     }
@@ -164,21 +271,33 @@ final class PlaylistRestController
     public function listPlaylists(\WP_REST_Request $request): \WP_REST_Response
     {
         $page    = max(1, (int) $request->get_param('page'));
+        $perPage = min(self::MAX_PER_PAGE, max(1, (int) ($request->get_param('per_page') ?? self::DEFAULT_PER_PAGE)));
+        $order   = in_array($request->get_param('order'), ['popular', 'recent'], true) ? (string) $request->get_param('order') : 'recent';
+
+        $result = $this->playlistRepo->findAll($page, $perPage, $order);
+
+        return new \WP_REST_Response(ResponseFactory::paginated($result->getItems(), $result->getPage(), $result->getPerPage(), $result->getTotal()), 200);
+    }
+
+    public function listCurrentUserPlaylists(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $page    = max(1, (int) $request->get_param('page'));
         $perPage = min(
             self::MAX_PER_PAGE,
             max(1, (int) ($request->get_param('per_page') ?? self::DEFAULT_PER_PAGE)),
         );
 
-        $result = $this->playlistRepo->findAll($page, $perPage);
+        $result = $this->playlistRepo->findByUser(get_current_user_id(), $page, $perPage);
 
-        $body = ResponseFactory::paginated(
-            $result->getItems(),
-            $result->getPage(),
-            $result->getPerPage(),
-            $result->getTotal(),
+        return new \WP_REST_Response(
+            ResponseFactory::paginated(
+                $result->getItems(),
+                $result->getPage(),
+                $result->getPerPage(),
+                $result->getTotal(),
+            ),
+            200,
         );
-
-        return new \WP_REST_Response($body, 200);
     }
 
     /**
@@ -425,6 +544,171 @@ final class PlaylistRestController
         $body = ResponseFactory::success(['item_id' => $itemId]);
 
         return new \WP_REST_Response($body, 201);
+    }
+
+    /**
+     * GET /mvp/v1/playlists/feed — social feed (listas de quem o usuário segue)
+     */
+    public function socialFeed(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $page    = max(1, (int) $request->get_param('page'));
+        $perPage = min(self::MAX_PER_PAGE, max(1, (int) ($request->get_param('per_page') ?? self::DEFAULT_PER_PAGE)));
+        $result  = $this->playlistRepo->findSocialFeed(get_current_user_id(), $page, $perPage);
+
+        return new \WP_REST_Response(ResponseFactory::paginated($result->getItems(), $result->getPage(), $result->getPerPage(), $result->getTotal()), 200);
+    }
+
+    /**
+     * DELETE /mvp/v1/playlists/{id}/items/{item_id} — remove item da lista
+     */
+    public function removeItem(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $playlistId   = (int) $request->get_param('id');
+        $musicVideoId = (int) $request->get_param('item_id');
+        $userId       = get_current_user_id();
+
+        $playlist = $this->playlistService->getById($playlistId);
+        if ($playlist === null) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Playlist not found.', 'code' => 'not_found']]), 404);
+        }
+        if ((int) $playlist->user_id !== $userId) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Access denied.', 'code' => 'forbidden']]), 403);
+        }
+
+        $this->itemRepo->delete($playlistId, $musicVideoId);
+
+        return new \WP_REST_Response(ResponseFactory::success(['removed' => true]), 200);
+    }
+
+    /**
+     * GET /mvp/v1/playlists/{id}/comments
+     */
+    public function listComments(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $playlistId = (int) $request->get_param('id');
+        $page       = max(1, (int) ($request->get_param('page') ?? 1));
+        $perPage    = min(20, max(1, (int) ($request->get_param('per_page') ?? 20)));
+
+        $playlist = $this->playlistService->getById($playlistId);
+        if ($playlist === null) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Not found.', 'code' => 'not_found']]), 404);
+        }
+        if ($playlist->visibility === 'private') {
+            $uid = get_current_user_id();
+            if ($uid === 0 || $uid !== (int) $playlist->user_id) {
+                return new \WP_REST_Response(ResponseFactory::error([['message' => 'Forbidden.', 'code' => 'forbidden']]), 403);
+            }
+        }
+
+        $result = $this->commentRepo->findByPlaylist($playlistId, $page, $perPage);
+
+        return new \WP_REST_Response(ResponseFactory::paginated($result->getItems(), $result->getPage(), $result->getPerPage(), $result->getTotal()), 200);
+    }
+
+    /**
+     * POST /mvp/v1/playlists/{id}/comments
+     */
+    public function addComment(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $playlistId = (int) $request->get_param('id');
+        $body       = trim((string) $request->get_param('body'));
+        $userId     = get_current_user_id();
+
+        if ($body === '' || strlen($body) > 1000) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'O comentário deve ter entre 1 e 1000 caracteres.', 'code' => 'invalid_body']]), 422);
+        }
+
+        $playlist = $this->playlistService->getById($playlistId);
+        if ($playlist === null) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Not found.', 'code' => 'not_found']]), 404);
+        }
+        if ($playlist->visibility === 'private' && (int) $playlist->user_id !== $userId) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Forbidden.', 'code' => 'forbidden']]), 403);
+        }
+
+        $commentId = $this->commentRepo->insert($playlistId, $userId, $body);
+        $comment   = $this->commentRepo->findById($commentId);
+
+        return new \WP_REST_Response(ResponseFactory::success($comment), 201);
+    }
+
+    /**
+     * DELETE /mvp/v1/playlists/{id}/comments/{comment_id}
+     */
+    public function deleteComment(\WP_REST_Request $request): \WP_REST_Response
+    {
+        $commentId  = (int) $request->get_param('comment_id');
+        $playlistId = (int) $request->get_param('id');
+        $userId     = get_current_user_id();
+
+        $comment = $this->commentRepo->findById($commentId);
+        if ($comment === null || (int) $comment->playlist_id !== $playlistId) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Not found.', 'code' => 'not_found']]), 404);
+        }
+
+        // Pode excluir: autor do comentário OU dono da lista
+        $playlist = $this->playlistService->getById($playlistId);
+        $isAuthor = (int) $comment->user_id === $userId;
+        $isOwner  = $playlist !== null && (int) $playlist->user_id === $userId;
+
+        if (!$isAuthor && !$isOwner) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Forbidden.', 'code' => 'forbidden']]), 403);
+        }
+
+        $this->commentRepo->delete($commentId);
+
+        return new \WP_REST_Response(ResponseFactory::success(['deleted' => true]), 200);
+    }
+
+    /**
+     * POST /mvp/v1/playlists/{id}/like — curte uma lista
+     */
+    public function likePlaylist(\WP_REST_Request $request): \WP_REST_Response
+    {
+        global $wpdb;
+        $playlistId = (int) $request->get_param('id');
+        $userId     = get_current_user_id();
+
+        $playlist = $this->playlistService->getById($playlistId);
+        if ($playlist === null) {
+            return new \WP_REST_Response(ResponseFactory::error([['message' => 'Not found.', 'code' => 'not_found']]), 404);
+        }
+
+        $likesTable = $wpdb->prefix . 'mv_likes';
+        $exists = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM `{$likesTable}` WHERE user_id = %d AND object_type = 'playlist' AND object_id = %d",
+            $userId, $playlistId
+        ));
+
+        if (!$exists) {
+            $wpdb->insert($likesTable, ['user_id' => $userId, 'object_type' => 'playlist', 'object_id' => $playlistId], ['%d', '%s', '%d']);
+            $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}mv_playlists SET like_count = like_count + 1 WHERE id = %d", $playlistId));
+        }
+
+        $likeCount = (int) $wpdb->get_var($wpdb->prepare("SELECT like_count FROM {$wpdb->prefix}mv_playlists WHERE id = %d", $playlistId));
+
+        return new \WP_REST_Response(ResponseFactory::success(['liked' => true, 'like_count' => $likeCount]), 200);
+    }
+
+    /**
+     * DELETE /mvp/v1/playlists/{id}/like — remove curtida
+     */
+    public function unlikePlaylist(\WP_REST_Request $request): \WP_REST_Response
+    {
+        global $wpdb;
+        $playlistId = (int) $request->get_param('id');
+        $userId     = get_current_user_id();
+
+        $likesTable = $wpdb->prefix . 'mv_likes';
+        $deleted = $wpdb->delete($likesTable, ['user_id' => $userId, 'object_type' => 'playlist', 'object_id' => $playlistId], ['%d', '%s', '%d']);
+
+        if ($deleted) {
+            $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}mv_playlists SET like_count = GREATEST(0, like_count - 1) WHERE id = %d", $playlistId));
+        }
+
+        $likeCount = (int) $wpdb->get_var($wpdb->prepare("SELECT like_count FROM {$wpdb->prefix}mv_playlists WHERE id = %d", $playlistId));
+
+        return new \WP_REST_Response(ResponseFactory::success(['liked' => false, 'like_count' => $likeCount]), 200);
     }
 
     // -------------------------------------------------------------------------

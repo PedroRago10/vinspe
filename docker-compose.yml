@@ -31,6 +31,7 @@ services:
     volumes:
       - wordpress_data:/var/www/html
       - ./wp-content/themes/vinspe:/var/www/html/wp-content/themes/vinspe
+      - ./php-uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
 
   wpcli:
     image: wordpress:cli-php8.2

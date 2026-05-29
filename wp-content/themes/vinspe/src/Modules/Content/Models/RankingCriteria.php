@@ -20,6 +20,7 @@ final class RankingCriteria
      * @param string|null $period      Optional time period filter: 'week', 'month', 'year', or null for all-time.
      * @param int         $page        1-based page number (default: 1).
      * @param int         $perPage     Items per page, max 100 (default: 20).
+     * @param string      $orderBy     Dimension to rank by: 'avg_rating' (default), 'avg_photography', 'avg_creativity', 'avg_music', 'avg_editing'.
      */
     public function __construct(
         public readonly ?int    $genreId     = null,
@@ -27,7 +28,27 @@ final class RankingCriteria
         public readonly ?string $period      = null,
         public readonly int     $page        = 1,
         public readonly int     $perPage     = 20,
+        public readonly string  $orderBy     = 'avg_rating',
     ) {}
+
+    /** Whitelisted columns for ranking ORDER BY. */
+    private const ALLOWED_ORDER = [
+        'avg_rating',
+        'avg_photography',
+        'avg_creativity',
+        'avg_music',
+        'avg_editing',
+    ];
+
+    /**
+     * Return the safe ORDER BY column (falls back to avg_rating).
+     */
+    public function safeOrderBy(): string
+    {
+        return in_array($this->orderBy, self::ALLOWED_ORDER, true)
+            ? $this->orderBy
+            : 'avg_rating';
+    }
 
     /**
      * Return the LIMIT offset for the current page.

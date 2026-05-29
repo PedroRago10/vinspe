@@ -102,6 +102,35 @@ function activateHeroPlayer(player) {
 }
 
 /**
+ * Activate the mv-page detail player facade.
+ *
+ * @param {HTMLElement} player  .mv-hero__player element
+ */
+function activateMvPlayer(player) {
+    if (player.classList.contains('mv-hero__player--playing')) return;
+
+    const src = player.dataset.embedSrc ?? '';
+    if (!src) return;
+
+    const iframe = /** @type {HTMLIFrameElement|null} */ (player.querySelector('.mv-hero__iframe'));
+    if (!iframe) return;
+
+    // Autoplay via URL param
+    const sep = src.includes('?') ? '&' : '?';
+    iframe.src = src + sep + 'autoplay=1';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+
+    player.classList.add('mv-hero__player--playing');
+
+    const announcer = document.createElement('span');
+    announcer.className = 'sr-only';
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.textContent = window.vinspei18n?.videoPlaying ?? 'Reproduzindo vídeo...';
+    player.appendChild(announcer);
+}
+
+/**
  * Initialise lazy embed wrappers.
  *
  * Looks for `.embed-lazy` elements with `data-provider` and `data-external-id`.
@@ -120,6 +149,20 @@ export function init() {
             const player = heroTrigger.closest('[data-hero-player]');
             if (player instanceof HTMLElement) {
                 activateHeroPlayer(player);
+            }
+        }
+
+        // mv-page detail player facade — clique no botão de play OU no player inteiro
+        const mvPlayBtn = e.target.closest('.mv-hero__play-btn');
+        const mvPlayerFacade = e.target.closest('.mv-hero__player--facade');
+        if (mvPlayBtn || mvPlayerFacade) {
+            // Nunca deixa o clique propagar para o heroTrigger
+            e.stopPropagation();
+            const player = /** @type {HTMLElement|null} */ (
+                (mvPlayBtn ?? mvPlayerFacade)?.closest('.mv-hero__player')
+            );
+            if (player instanceof HTMLElement) {
+                activateMvPlayer(player);
             }
         }
     });

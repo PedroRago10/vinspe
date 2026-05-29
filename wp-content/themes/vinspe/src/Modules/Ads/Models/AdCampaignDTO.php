@@ -17,19 +17,15 @@ final class AdCampaignDTO
         public readonly int     $id,
         public readonly string  $title,
         public readonly string  $advertiser,
-        public readonly string  $startDate,   // DATE string 'YYYY-MM-DD'
-        public readonly string  $endDate,     // DATE string 'YYYY-MM-DD'
-        public readonly string  $status,      // 'active' | 'paused' | 'ended'
+        public readonly string  $startDate,
+        public readonly string  $endDate,
+        public readonly string  $status,
         public readonly ?float  $budget,
+        public readonly ?string $notes,
         public readonly string  $createdAt,
         public readonly string  $updatedAt,
     ) {}
 
-    /**
-     * Hydrate a DTO from a raw database row (stdClass or associative array).
-     *
-     * @param object|array<string,mixed> $row
-     */
     public static function fromRow(object|array $row): self
     {
         if (is_array($row)) {
@@ -37,15 +33,16 @@ final class AdCampaignDTO
         }
 
         return new self(
-            id:          (int) $row->id,
-            title:       (string) $row->title,
-            advertiser:  (string) $row->advertiser,
-            startDate:   (string) $row->start_date,
-            endDate:     (string) $row->end_date,
-            status:      (string) $row->status,
-            budget:      isset($row->budget) ? (float) $row->budget : null,
-            createdAt:   (string) $row->created_at,
-            updatedAt:   (string) $row->updated_at,
+            id:         (int) $row->id,
+            title:      (string) $row->title,
+            advertiser: (string) $row->advertiser,
+            startDate:  (string) $row->start_date,
+            endDate:    (string) $row->end_date,
+            status:     (string) $row->status,
+            budget:     isset($row->budget) ? (float) $row->budget : null,
+            notes:      isset($row->notes) && $row->notes !== '' ? (string) $row->notes : null,
+            createdAt:  (string) $row->created_at,
+            updatedAt:  (string) $row->updated_at,
         );
     }
 }

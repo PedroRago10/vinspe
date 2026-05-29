@@ -9,7 +9,7 @@ namespace Vinspe\Modules\Ads\Models;
  *
  * Requirement 8.3 — The Platform SHALL support the following Ad_Positions:
  * home_top, home_mid, sidebar, feed_inline, between_lists, mobile_sticky,
- * header and footer.
+ * header, footer, and pre_roll (video player overlay).
  */
 enum AdPosition: string
 {
@@ -21,4 +21,5 @@ enum AdPosition: string
     case MobileSticky = 'mobile_sticky';
     case Header       = 'header';
     case Footer       = 'footer';
+    case PreRoll      = 'pre_roll';
 }

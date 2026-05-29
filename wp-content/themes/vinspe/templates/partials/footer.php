@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+$isEn = vinspe_lang() === 'en';
+$ftUrl = static fn(string $pt): string => vinspe_url($pt);
+$ft    = static fn(string $key, string $pt): string => $isEn ? vt($key) : $pt;
 ?>
 <footer class="site-footer site-footer--v2" role="contentinfo">
 
@@ -11,10 +14,13 @@ declare(strict_types=1);
             <!-- Brand + tagline -->
             <div class="site-footer__brand">
                 <a class="site-brand site-footer__brand-link" href="<?php echo esc_url(home_url('/')); ?>" data-spa-link aria-label="Vinspe — início">
-                <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/src/images/vinspe-logo.png'); ?>" alt="" loading="eager" decoding="async">
+                    <!-- Logo dark (padrão) -->
+                    <img class="site-brand__logo site-brand__logo--dark" src="<?php echo esc_url(get_template_directory_uri() . '/assets/src/images/vinspe-logo.png'); ?>" alt="Vinspe" loading="eager" decoding="async">
+                    <!-- Logo light mode -->
+                    <img class="site-brand__logo site-brand__logo--light" src="<?php echo esc_url(get_template_directory_uri() . '/assets/src/images/vinspe-logo-light.png'); ?>" alt="Vinspe" loading="eager" decoding="async">
                 </a>
                 <p class="site-footer__tagline">
-                    <?php esc_html_e('Reviews, rankings e listas para quem vê videoclipes como cinema em miniatura.', 'vinspe'); ?>
+                    <?php echo esc_html($ft('footer.tagline', 'Reviews, rankings e listas para quem vê videoclipes como cinema em miniatura.')); ?>
                 </p>
                 <div class="site-footer__social">
                     <a class="site-footer__social-link" href="#" aria-label="Instagram" rel="noopener noreferrer">
@@ -32,33 +38,34 @@ declare(strict_types=1);
             <!-- Nav cols -->
             <div class="site-footer__nav-group">
                 <div class="site-footer__nav-col">
-                    <p class="site-footer__nav-heading"><?php esc_html_e('Descobrir', 'vinspe'); ?></p>
-                    <nav aria-label="<?php esc_attr_e('Descobrir', 'vinspe'); ?>">
+                    <p class="site-footer__nav-heading"><?php echo esc_html($ft('footer.discover', 'Descobrir')); ?></p>
+                    <nav aria-label="<?php echo esc_attr($ft('footer.discover', 'Descobrir')); ?>">
                         <ul class="site-footer__nav-list" role="list">
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(home_url('/videoclipes')); ?>" data-spa-link><?php esc_html_e('Videoclipes', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(home_url('/rankings')); ?>" data-spa-link><?php esc_html_e('Rankings', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(home_url('/listas')); ?>" data-spa-link><?php esc_html_e('Listas', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(home_url('/feed')); ?>" data-spa-link><?php esc_html_e('Feed', 'vinspe'); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/videoclipes')); ?>" data-spa-link><?php echo esc_html($ft('footer.videos', 'Videoclipes')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/rankings')); ?>" data-spa-link><?php echo esc_html($ft('footer.rankings', 'Rankings')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/listas')); ?>" data-spa-link><?php echo esc_html($ft('footer.lists', 'Listas')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/pessoas')); ?>" data-spa-link><?php echo esc_html($ft('footer.people', 'Pessoas')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/feed')); ?>" data-spa-link><?php echo esc_html($ft('footer.feed', 'Feed')); ?></a></li>
                         </ul>
                     </nav>
                 </div>
                 <div class="site-footer__nav-col">
-                    <p class="site-footer__nav-heading"><?php esc_html_e('Comunidade', 'vinspe'); ?></p>
-                    <nav aria-label="<?php esc_attr_e('Comunidade', 'vinspe'); ?>">
+                    <p class="site-footer__nav-heading"><?php echo esc_html($ft('footer.community', 'Comunidade')); ?></p>
+                    <nav aria-label="<?php echo esc_attr($ft('footer.community', 'Comunidade')); ?>">
                         <ul class="site-footer__nav-list" role="list">
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(home_url('/contribuir')); ?>" data-spa-link><?php esc_html_e('Contribuir', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(wp_registration_url()); ?>"><?php esc_html_e('Criar conta', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(wp_login_url()); ?>"><?php esc_html_e('Entrar', 'vinspe'); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url($ftUrl('/contribuir')); ?>" data-spa-link><?php echo esc_html($ft('footer.contribute', 'Contribuir')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(wp_registration_url()); ?>"><?php echo esc_html($ft('footer.create_acct', 'Criar conta')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="<?php echo esc_url(wp_login_url()); ?>"><?php echo esc_html($ft('footer.signin', 'Entrar')); ?></a></li>
                         </ul>
                     </nav>
                 </div>
                 <div class="site-footer__nav-col">
-                    <p class="site-footer__nav-heading"><?php esc_html_e('Sobre', 'vinspe'); ?></p>
-                    <nav aria-label="<?php esc_attr_e('Sobre', 'vinspe'); ?>">
+                    <p class="site-footer__nav-heading"><?php echo esc_html($ft('footer.about', 'Sobre')); ?></p>
+                    <nav aria-label="<?php echo esc_attr($ft('footer.about', 'Sobre')); ?>">
                         <ul class="site-footer__nav-list" role="list">
-                            <li><a class="site-footer__nav-link" href="#"><?php esc_html_e('Sobre o projeto', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="#"><?php esc_html_e('Política de privacidade', 'vinspe'); ?></a></li>
-                            <li><a class="site-footer__nav-link" href="#"><?php esc_html_e('Termos de uso', 'vinspe'); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="#"><?php echo esc_html($ft('footer.about_proj', 'Sobre o projeto')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="#"><?php echo esc_html($ft('footer.privacy', 'Política de privacidade')); ?></a></li>
+                            <li><a class="site-footer__nav-link" href="#"><?php echo esc_html($ft('footer.terms', 'Termos de uso')); ?></a></li>
                         </ul>
                     </nav>
                 </div>
@@ -77,10 +84,10 @@ declare(strict_types=1);
                 &copy; <?php echo esc_html((string) date('Y')); ?> Vinspe &mdash; <?php esc_html_e('Todos os direitos reservados', 'vinspe'); ?>
             </p>
             <p class="site-footer__made">
-                <?php esc_html_e('Feito para quem leva videoclipes a sério.', 'vinspe'); ?>
+                <?php echo esc_html($ft('footer.serious', 'Feito para quem leva videoclipes a sério.')); ?>
             </p>
             <p class="site-footer__dev">
-                <?php esc_html_e('Desenvolvido por', 'vinspe'); ?>
+                <?php echo esc_html($ft('footer.dev_by', 'Desenvolvido por')); ?>
                 <a class="site-footer__dev-link" href="#" rel="noopener noreferrer">Pedro Rago</a>
             </p>
         </div>

@@ -6,14 +6,18 @@ namespace Vinspe\Modules\Ads;
 
 use Vinspe\Container;
 use Vinspe\Modules\Ads\Controllers\AdAdminController;
+use Vinspe\Modules\Ads\Controllers\AdCrudAdminController;
+use Vinspe\Modules\Ads\Controllers\AdServeRestController;
 use Vinspe\Modules\Ads\Controllers\AdTrackingRestController;
 use Vinspe\Modules\Ads\Repositories\AdCampaignRepository;
 use Vinspe\Modules\Ads\Repositories\AdClickRepository;
 use Vinspe\Modules\Ads\Repositories\AdCreativeRepository;
 use Vinspe\Modules\Ads\Repositories\AdImpressionRepository;
 use Vinspe\Modules\Ads\Services\AdReportService;
+use Vinspe\Modules\Ads\Services\AdSelectionService;
 use Vinspe\Modules\Ads\Services\CampaignExpirationService;
 use Vinspe\Modules\Ads\Services\ImpressionService;
+use Vinspe\Support\CacheManager;
 
 /**
  * Ads module bootstrap.
@@ -81,6 +85,15 @@ final class Bootstrap
             ),
         );
 
+        // CacheManager for AdSelectionService (already registered in functions.php as singleton)
+        $this->container->singleton(
+            AdSelectionService::class,
+            fn (Container $c): AdSelectionService => new AdSelectionService(
+                $c->make(AdCreativeRepository::class),
+                $c->make(CacheManager::class),
+            ),
+        );
+
         $this->container->singleton(
             AdAdminController::class,
             fn (Container $c): AdAdminController => new AdAdminController(
@@ -89,9 +102,24 @@ final class Bootstrap
         );
 
         $this->container->singleton(
+            AdCrudAdminController::class,
+            fn (Container $c): AdCrudAdminController => new AdCrudAdminController(
+                $c->make(AdCampaignRepository::class),
+                $c->make(AdCreativeRepository::class),
+            ),
+        );
+
+        $this->container->singleton(
             AdTrackingRestController::class,
             fn (Container $c): AdTrackingRestController => new AdTrackingRestController(
                 $c->make(ImpressionService::class),
+            ),
+        );
+
+        $this->container->singleton(
+            AdServeRestController::class,
+            fn (Container $c): AdServeRestController => new AdServeRestController(
+                $c->make(AdSelectionService::class),
             ),
         );
     }
@@ -107,19 +135,21 @@ final class Bootstrap
         });
 
         // Register admin menu page for campaign management.
-        // Requirement 8.9 — Admin panel reports.
         add_action('admin_menu', function (): void {
-            /** @var AdAdminController $adminController */
-            $adminController = $this->container->make(AdAdminController::class);
-            $adminController->register();
+            /** @var AdCrudAdminController $crudController */
+            $crudController = $this->container->make(AdCrudAdminController::class);
+            $crudController->register();
         });
 
-        // Register REST tracking endpoints.
-        // Requirements 8.5, 8.6 — Impression and click tracking endpoints.
+        // Register REST tracking + serve endpoints.
         add_action('rest_api_init', function (): void {
             /** @var AdTrackingRestController $trackingController */
             $trackingController = $this->container->make(AdTrackingRestController::class);
             $trackingController->registerRoutes();
+
+            /** @var AdServeRestController $serveController */
+            $serveController = $this->container->make(AdServeRestController::class);
+            $serveController->registerRoutes();
         });
 
         // Schedule the daily maintenance cron event if it is not already queued.

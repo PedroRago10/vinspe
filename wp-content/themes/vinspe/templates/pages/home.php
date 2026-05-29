@@ -111,10 +111,10 @@ function vinspe_home_fetch_activity(int $limit): array
             'list' AS action_type,
             'criou a lista' AS action_label,
             l.title AS object_title,
-            CONCAT('/listas/', l.id) AS object_path,
+            CONCAT('/lista/', l.slug) AS object_path,
             NULL AS rating,
             l.created_at
-         FROM {$prefix}mv_lists l
+         FROM {$prefix}mv_playlists l
          INNER JOIN {$prefix}users u ON u.ID = l.user_id
          LEFT JOIN {$prefix}usermeta avatar ON avatar.user_id = u.ID AND avatar.meta_key = 'vinspe_avatar_url'
          WHERE l.visibility = 'public'
@@ -145,11 +145,11 @@ function vinspe_home_fetch_lists(int $limit): array
             u.ID AS creator_id,
             u.display_name AS creator_name,
             avatar.meta_value AS creator_avatar_url
-         FROM {$prefix}mv_lists l
+         FROM {$prefix}mv_playlists l
          INNER JOIN {$prefix}users u ON u.ID = l.user_id
          LEFT JOIN {$prefix}usermeta avatar ON avatar.user_id = u.ID AND avatar.meta_key = 'vinspe_avatar_url'
          WHERE l.visibility = 'public'
-         ORDER BY l.item_count DESC, l.created_at DESC
+         ORDER BY l.item_count DESC, l.like_count DESC, l.created_at DESC
          LIMIT %d",
         $limit,
     )) ?: [];
@@ -157,26 +157,30 @@ function vinspe_home_fetch_lists(int $limit): array
     foreach ($lists as $list) {
         $thumbRows = $wpdb->get_col($wpdb->prepare(
             "SELECT COALESCE(NULLIF(mv.thumb_large, ''), mv.thumb_original)
-             FROM {$prefix}mv_list_items li
+             FROM {$prefix}mv_playlist_items li
              INNER JOIN {$prefix}mv_music_videos mv ON mv.id = li.music_video_id
-             WHERE li.list_id = %d
+             WHERE li.playlist_id = %d
              ORDER BY li.position ASC
              LIMIT 4",
             (int) $list->id,
         ));
         $sampleRows = $wpdb->get_col($wpdb->prepare(
             "SELECT COALESCE(NULLIF(mv.title_pt_br, ''), p.post_title)
-             FROM {$prefix}mv_list_items li
+             FROM {$prefix}mv_playlist_items li
              INNER JOIN {$prefix}mv_music_videos mv ON mv.id = li.music_video_id
              INNER JOIN {$prefix}posts p ON p.ID = mv.post_id
-             WHERE li.list_id = %d
+             WHERE li.playlist_id = %d
              ORDER BY li.position ASC
              LIMIT 3",
             (int) $list->id,
         ));
 
-        $list->cover_thumbs = array_values(array_filter(array_map('strval', $thumbRows ?: [])));
+        $list->cover_thumbs  = array_values(array_filter(array_map('strval', $thumbRows  ?: [])));
         $list->sample_titles = array_values(array_filter(array_map('strval', $sampleRows ?: [])));
+        // Normaliza: garante que slug existe para link
+        if (empty($list->slug)) {
+            $list->slug = (string) $list->id;
+        }
     }
 
     return $lists;
@@ -256,18 +260,58 @@ if (empty($popularLists)) {
 }
 
 $heroVideo = $featuredVideos[0] ?? null;
-$heroReviewItem = null;
-foreach ($communityFeed as $feedCandidate) {
-    if (($feedCandidate->action_type ?? '') === 'review') {
-        $heroReviewItem = $feedCandidate;
-        break;
+
+// ── Hero video dinâmico via configuração do admin ──────────────────────────
+$settingsHeroVideo = \Vinspe\Modules\Settings\Bootstrap::resolveHeroVideo();
+if ($settingsHeroVideo !== null) {
+    $heroVideo = $settingsHeroVideo;
+}
+
+$heroMvId = (int) ($heroVideo->id ?? 0);
+
+// Sub-ratings do hero
+$heroSubRatings = $heroMvId > 0
+    ? \Vinspe\Modules\Settings\Bootstrap::resolveHeroSubRatings($heroMvId)
+    : (object) ['avg_photography' => null, 'avg_creativity' => null, 'avg_music' => null, 'avg_editing' => null];
+
+// Review mais recente do hero
+$heroLatestReview = $heroMvId > 0
+    ? \Vinspe\Modules\Settings\Bootstrap::resolveHeroReview($heroMvId)
+    : null;
+
+// Lista popular que contém o hero
+$heroList = $heroMvId > 0
+    ? \Vinspe\Modules\Settings\Bootstrap::resolveHeroList($heroMvId)
+    : null;
+
+// Posição no ranking do hero
+$heroRankPos = $heroMvId > 0
+    ? \Vinspe\Modules\Settings\Bootstrap::resolveHeroRank($heroMvId)
+    : 0;
+
+// Review float data — só mostra se tem review real do vídeo hero
+$heroReviewerName   = '';
+$heroReviewerAvatar = '';
+$highlightReviewRating = 0.0;
+
+if ($heroLatestReview !== null) {
+    $heroReviewerName      = (string) ($heroLatestReview->author_name ?? '');
+    $heroReviewerAvatar    = (string) ($heroLatestReview->author_avatar_url ?? '');
+    $highlightReviewRating = isset($heroLatestReview->rating) ? (float) $heroLatestReview->rating : 0.0;
+
+    // Fallback para Gravatar se não tem avatar customizado
+    if ($heroReviewerAvatar === '' && !empty($heroLatestReview->user_id)) {
+        global $wpdb;
+        $reviewerEmail = (string) ($wpdb->get_var($wpdb->prepare(
+            "SELECT user_email FROM {$wpdb->users} WHERE ID = %d LIMIT 1",
+            (int) $heroLatestReview->user_id,
+        )) ?? '');
+        if ($reviewerEmail !== '') {
+            $heroReviewerAvatar = 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($reviewerEmail))) . '?s=80&d=mp&r=g';
+        }
     }
 }
 
-$heroReviewerName = (string) ($heroReviewItem->actor_name ?? 'Maria Silva');
-$heroReviewerAvatar = (string) ($heroReviewItem->actor_avatar_url ?? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80');
-$highlightReviewVideo = (string) ($heroReviewItem->object_title ?? $heroVideo->title ?? 'Bad Romance');
-$highlightReviewRating = isset($heroReviewItem->rating) ? (float) $heroReviewItem->rating : 9.4;
 $heroStill = (string) ($heroVideo->_gradient ?? $editorialStills[0]);
 $heroPoster = (string) ($heroVideo->thumb_large ?? $heroVideo->thumb_original ?? '');
 $heroEmbedProvider = (string) ($heroVideo->embed_provider ?? '');
@@ -285,24 +329,45 @@ $heroPlayerStyle = $heroPoster !== ''
 get_header();
 include get_template_directory() . '/templates/partials/header.php';
 include get_template_directory() . '/templates/partials/nav.php';
+$isEn = vinspe_lang() === 'en';
 ?>
 <main id="main-content" class="site-main home-studio" tabindex="-1">
     <section class="studio-hero" aria-labelledby="home-hero-title">
         <div class="studio-hero__editorial">
             <div class="studio-hero__copy">
-                <p class="studio-hero__kicker"><?php esc_html_e('Vinspe Review Studio', 'vinspe'); ?></p>
-                <h1 id="home-hero-title"><?php esc_html_e('Videoclipes avaliados como cinema em miniatura.', 'vinspe'); ?></h1>
-                <p><?php esc_html_e('Descubra, avalie e organize clipes por direção, fotografia, edição, música e impacto cultural.', 'vinspe'); ?></p>
+                <p class="studio-hero__kicker"><?php echo esc_html(vto('home.kicker', 'Vinspe Review Studio')); ?></p>
+                <h1 id="home-hero-title"><?php echo esc_html(vto('home.headline', 'Videoclipes avaliados como cinema em miniatura.')); ?></h1>
+                <p><?php echo esc_html(vto('home.sub', 'Descubra, avalie e organize clipes por direção, fotografia, edição, música e impacto cultural.')); ?></p>
                 <div class="studio-hero__actions">
-                    <a class="btn btn--primary btn--lg" href="<?php echo esc_url(home_url('/videoclipes')); ?>" data-spa-link><?php esc_html_e('Explorar videoclipes', 'vinspe'); ?></a>
-                    <a class="btn btn--hero-outline btn--lg" href="<?php echo esc_url(home_url('/rankings')); ?>" data-spa-link><?php esc_html_e('Ver rankings', 'vinspe'); ?></a>
-                    <a class="studio-hero__text-link" href="<?php echo esc_url(home_url('/contribuir')); ?>" data-spa-link><?php esc_html_e('Contribuir com um videoclipe', 'vinspe'); ?></a>
+                    <a class="btn btn--primary btn--lg" href="<?php echo esc_url(vinspe_url('/videoclipes')); ?>" data-spa-link><?php echo esc_html(vto('home.cta_explore', 'Explorar videoclipes')); ?></a>
+                    <a class="btn btn--hero-outline btn--lg" href="<?php echo esc_url(vinspe_url('/rankings')); ?>" data-spa-link><?php echo esc_html(vto('home.cta_rankings', 'Ver rankings')); ?></a>
+                    <a class="studio-hero__text-link" href="<?php echo esc_url(vinspe_url('/contribuir')); ?>" data-spa-link><?php echo esc_html(vto('home.cta_contribute', 'Contribuir com um videoclipe')); ?></a>
                 </div>
-                <div class="studio-hero__chips studio-hero__scores" aria-label="<?php esc_attr_e('Subnotas do clipe em destaque', 'vinspe'); ?>">
-                    <span><small>Direção</small><b>9.1</b></span>
-                    <span><small>Fotografia</small><b>8.8</b></span>
-                    <span><small>Edição</small><b>8.9</b></span>
-                    <span><small>Impacto</small><b>9.4</b></span>
+                <div class="studio-hero__chips studio-hero__scores" aria-label="<?php echo esc_attr(vto('home.subscores_label', 'Subnotas do clipe em destaque')); ?>">
+                    <?php
+                    $subScoreLabels = [
+                        'avg_photography' => vto('home.sub_photo',    'Fotografia'),
+                        'avg_creativity'  => vto('home.sub_creative',  'Criatividade'),
+                        'avg_music'       => vto('home.sub_music',     'Match musical'),
+                        'avg_editing'     => vto('home.sub_editing',   'Edição'),
+                    ];
+                    $hasAnyScore = false;
+                    foreach ($subScoreLabels as $key => $label) {
+                        $val = $heroSubRatings->$key ?? null;
+                        if ($val !== null) { $hasAnyScore = true; break; }
+                    }
+                    if ($hasAnyScore) :
+                        foreach ($subScoreLabels as $key => $label) :
+                            $val = $heroSubRatings->$key ?? null;
+                            if ($val === null) continue;
+                    ?>
+                        <span><small><?php echo esc_html($label); ?></small><b><?php echo esc_html(number_format((float) $val, 1)); ?></b></span>
+                    <?php
+                        endforeach;
+                    else : ?>
+                        <span><small><?php echo esc_html(vto('home.sub_avg', 'Média geral')); ?></small><b><?php echo esc_html(number_format((float) ($heroVideo->avg_rating ?? 0), 1)); ?></b></span>
+                        <span><small><?php echo esc_html(vto('home.sub_reviews', 'Avaliações')); ?></small><b><?php echo esc_html((string) ($heroVideo->rating_count ?? 0)); ?></b></span>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -313,7 +378,7 @@ include get_template_directory() . '/templates/partials/nav.php';
                     <?php if ($heroEmbedUrl !== '') : ?>
                         data-hero-player
                         data-embed-src="<?php echo esc_url($heroEmbedUrl); ?>"
-                        data-embed-title="<?php echo esc_attr(sprintf(__('Videoclipe em destaque: %s', 'vinspe'), (string) ($heroVideo->title ?? $heroVideo->title_pt_br ?? ''))); ?>"
+                        data-embed-title="<?php echo esc_attr(sprintf(vto('home.mv_featured_label', 'Videoclipe em destaque: %s'), (string) ($heroVideo->title ?? $heroVideo->title_pt_br ?? ''))); ?>"
                     <?php endif; ?>
                 >
                     <div class="review-studio-player__scan"></div>
@@ -322,14 +387,14 @@ include get_template_directory() . '/templates/partials/nav.php';
                         type="button"
                         data-hero-play
                         <?php disabled($heroEmbedUrl === ''); ?>
-                        aria-label="<?php esc_attr_e('Reproduzir videoclipe em destaque', 'vinspe'); ?>"
+                        aria-label="<?php echo esc_attr(vto('home.play_featured', 'Reproduzir videoclipe em destaque')); ?>"
                     >
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
                     </button>
                     <div class="review-studio-player__meta">
                         <span><?php echo esc_html((string) ($heroVideo->artist_name ?? 'Lady Gaga')); ?></span>
                         <strong><?php echo esc_html((string) ($heroVideo->title ?? 'Bad Romance')); ?></strong>
-                        <span><?php echo esc_html((string) ($heroVideo->release_year ?? '2009')); ?> / <?php echo esc_html(number_format((float) ($heroVideo->avg_rating ?? 9.2), 1)); ?> média</span>
+                        <span><?php echo esc_html((string) ($heroVideo->release_year ?? '2009')); ?> / <?php echo esc_html(number_format((float) ($heroVideo->avg_rating ?? 9.2), 1)); ?> <?php echo esc_html(vto('home.avg_label', 'média')); ?></span>
                     </div>
                     <div class="review-studio-timeline" aria-hidden="true">
                         <span class="review-studio-timeline__time">01:42</span>
@@ -338,30 +403,63 @@ include get_template_directory() . '/templates/partials/nav.php';
                     </div>
                 </div>
 
+                <?php if ($heroReviewerName !== '') : ?>
                 <div class="studio-hero__float studio-hero__float--review" aria-hidden="true">
                     <span class="studio-hero__float-avatar">
-                        <img src="<?php echo esc_url($heroReviewerAvatar); ?>" alt="" loading="lazy" decoding="async">
+                        <?php if ($heroReviewerAvatar !== '') : ?>
+                            <img src="<?php echo esc_url($heroReviewerAvatar); ?>" alt="" loading="lazy" decoding="async">
+                        <?php else : ?>
+                            <?php echo esc_html(mb_strtoupper(mb_substr($heroReviewerName, 0, 1))); ?>
+                        <?php endif; ?>
                     </span>
-                    <div><b><?php echo esc_html($heroReviewerName); ?> avaliou Envolver</b><small><?php esc_html_e('Direção de arte impecável.', 'vinspe'); ?></small></div>
+                    <div>
+                        <b><?php echo esc_html(sprintf(vto('home.x_reviewed_y', '%s avaliou %s'), $heroReviewerName, (string) ($heroVideo->title ?? ''))); ?></b>
+                        <?php if ($highlightReviewRating > 0) : ?>
+                            <small><?php echo esc_html(number_format($highlightReviewRating, 1)); ?> / 10</small>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($highlightReviewRating > 0) : ?>
                     <em><?php echo esc_html(number_format($highlightReviewRating, 1)); ?></em>
+                    <?php endif; ?>
                 </div>
+                <?php endif; ?>
+
+                <?php if ($heroRankPos > 0) : ?>
                 <div class="studio-hero__float studio-hero__float--rank" aria-hidden="true">
-                    <small>Ranking</small>
-                    <b>Envolver #1</b>
-                    <em>9.7 / 1243 reviews</em>
+                    <small><?php echo esc_html(vto('home.ranking_label', 'Ranking')); ?></small>
+                    <b><?php echo esc_html((string) ($heroVideo->title ?? '')); ?> #<?php echo esc_html((string) $heroRankPos); ?></b>
+                    <em><?php echo esc_html(number_format((float) ($heroVideo->avg_rating ?? 0), 1)); ?> / <?php echo esc_html(number_format((int) ($heroVideo->rating_count ?? 0))); ?> reviews</em>
                 </div>
+                <?php endif; ?>
+
+                <?php if ($heroList !== null) : ?>
                 <div class="studio-hero__float studio-hero__float--list" aria-hidden="true">
-                    <small>Lista em alta</small>
-                    <b>Direção impecável</b>
-                    <em>31 videoclipes</em>
+                    <small><?php echo esc_html(vto('home.list_trending', 'Lista em alta')); ?></small>
+                    <b><?php echo esc_html((string) ($heroList->title ?? '')); ?></b>
+                    <em><?php echo esc_html((string) ($heroList->item_count ?? 0)); ?> <?php echo esc_html(vto('home.clips', 'videoclipes')); ?></em>
                 </div>
+                <?php elseif ($heroMvId > 0 && ((int) ($heroVideo->rating_count ?? 0)) > 0) : ?>
+                <div class="studio-hero__float studio-hero__float--list" aria-hidden="true">
+                    <small><?php echo esc_html(vto('home.sub_reviews', 'Avaliações')); ?></small>
+                    <b><?php echo esc_html(number_format((float) ($heroVideo->avg_rating ?? 0), 1)); ?> <?php echo esc_html($isEn ? 'average' : 'de média'); ?></b>
+                    <em><?php echo $isEn
+                        ? esc_html(sprintf('%d review%s', (int)($heroVideo->rating_count ?? 0), (int)($heroVideo->rating_count ?? 0) !== 1 ? 's' : ''))
+                        : esc_html(sprintf(_n('%d avaliação', '%d avaliações', (int)($heroVideo->rating_count ?? 0), 'vinspe'), (int)($heroVideo->rating_count ?? 0))); ?></em>
+                </div>
+                <?php elseif (!empty($heroVideo->director_name ?? '')) : ?>
+                <div class="studio-hero__float studio-hero__float--list" aria-hidden="true">
+                    <small><?php echo esc_html(vto('home.direction', 'Direção')); ?></small>
+                    <b><?php echo esc_html((string) $heroVideo->director_name); ?></b>
+                    <em><?php echo esc_html((string) ($heroVideo->release_year ?? '')); ?></em>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
     </section>
 
     <section class="home-section home-section--studio" aria-labelledby="featured-heading">
         <div class="container">
-            <div class="section__header"><div><p class="section__eyebrow"><?php esc_html_e('Em destaque', 'vinspe'); ?></p><h2 id="featured-heading" class="section__title"><?php esc_html_e('Agora em revisão', 'vinspe'); ?></h2></div><a class="btn btn--outline btn--sm" href="<?php echo esc_url(home_url('/videoclipes')); ?>" data-spa-link><?php esc_html_e('Ver todos', 'vinspe'); ?></a></div>
+            <div class="section__header"><div><p class="section__eyebrow"><?php echo esc_html(vto('home.featured', 'Em destaque')); ?></p><h2 id="featured-heading" class="section__title"><?php echo esc_html(vto('home.now_reviewing', 'Agora em revisão')); ?></h2></div><a class="btn btn--outline btn--sm" href="<?php echo esc_url(vinspe_url('/videoclipes')); ?>" data-spa-link><?php echo esc_html(vto('ui.view_all', 'Ver todos')); ?></a></div>
             <div class="grid grid--videos"><?php foreach ($featuredVideos as $mv) : ?><?php include get_template_directory() . '/templates/partials/video-card.php'; ?><?php endforeach; ?></div>
         </div>
     </section>
@@ -370,25 +468,26 @@ include get_template_directory() . '/templates/partials/nav.php';
         <div class="container">
             <div class="section__header">
                 <div>
-                    <p class="section__eyebrow"><?php esc_html_e('Comunidade viva', 'vinspe'); ?></p>
-                    <h2 id="community-pulse-heading" class="section__title"><?php esc_html_e('Pulso da comunidade', 'vinspe'); ?></h2>
+                    <p class="section__eyebrow"><?php echo esc_html($isEn ? 'Live community' : 'Comunidade viva'); ?></p>
+                    <h2 id="community-pulse-heading" class="section__title"><?php echo esc_html($isEn ? 'Community pulse' : 'Pulso da comunidade'); ?></h2>
                 </div>
-                <a class="btn btn--outline btn--sm" href="<?php echo esc_url(home_url('/feed')); ?>" data-spa-link><?php esc_html_e('Ver feed', 'vinspe'); ?></a>
+                <a class="btn btn--outline btn--sm" href="<?php echo esc_url(vinspe_url('/feed')); ?>" data-spa-link><?php echo esc_html($isEn ? 'View feed' : 'Ver feed'); ?></a>
             </div>
 
             <div class="community-pulse__module">
                 <div class="community-pulse__left">
                     <div class="community-pulse__module-head">
-                        <p class="community-pulse__label"><?php esc_html_e('Ranking em movimento', 'vinspe'); ?></p>
-                        <span><?php esc_html_e('Tração da semana', 'vinspe'); ?></span>
+                        <p class="community-pulse__label"><?php echo esc_html($isEn ? 'Rising rankings' : 'Ranking em movimento'); ?></p>
+                        <span><?php echo esc_html($isEn ? 'Weekly traction' : 'Tração da semana'); ?></span>
                     </div>
                     <ol class="ranking-list ranking-list--compact">
                         <?php foreach (array_slice($topRatedVideos, 0, 10) as $rankPos => $rankMv) : ?>
                             <?php
                             $rankUrl = !empty($rankMv->slug) ? home_url('/videoclipe/' . (string) $rankMv->slug) : '#';
                             $rankThumb = (string) ($rankMv->thumb_large ?? $rankMv->thumb_original ?? '');
-                            $trendLabels = ['Novo pico', 'Subindo', 'Favorito', 'Estável', 'Cult', 'Novo review', 'Reentrada', 'Em debate', 'Clássico', 'Descoberta'];
-                            $trendLabel = $trendLabels[$rankPos] ?? 'Estável';
+                            $trendLabelsPt = ['Novo pico', 'Subindo', 'Favorito', 'Estável', 'Cult', 'Novo review', 'Reentrada', 'Em debate', 'Clássico', 'Descoberta'];
+                            $trendLabelsEn = ['New peak', 'Rising', 'Favorite', 'Stable', 'Cult', 'New review', 'Re-entry', 'In debate', 'Classic', 'Discovery'];
+                            $trendLabel = $isEn ? ($trendLabelsEn[$rankPos] ?? 'Stable') : ($trendLabelsPt[$rankPos] ?? 'Estável');
                             ?>
                             <li class="ranking-item">
                                 <span class="ranking-item__pos"><?php echo esc_html((string) ($rankPos + 1)); ?></span>
@@ -424,12 +523,12 @@ include get_template_directory() . '/templates/partials/nav.php';
                 </div>
 
                 <div class="community-pulse__right">
-                    <section class="community-pulse__submodule" aria-label="<?php esc_attr_e('Atividade recente', 'vinspe'); ?>">
+                    <section class="community-pulse__submodule" aria-label="<?php echo esc_attr(vto('home.recent_activity', 'Atividade recente')); ?>">
                         <div class="community-pulse__module-head">
-                            <p class="community-pulse__label"><?php esc_html_e('Atividade recente', 'vinspe'); ?></p>
+                            <p class="community-pulse__label"><?php echo esc_html(vto('home.recent_activity', 'Atividade recente')); ?></p>
                             <span class="community-pulse__live-badge">
                                 <span class="community-pulse__live-dot" aria-hidden="true"></span>
-                                <?php esc_html_e('Ao vivo', 'vinspe'); ?>
+                                <?php echo esc_html($isEn ? 'Live' : 'Ao vivo'); ?>
                             </span>
                         </div>
                         <div
@@ -437,7 +536,7 @@ include get_template_directory() . '/templates/partials/nav.php';
                             data-live-feed
                             aria-live="polite"
                             aria-atomic="false"
-                            aria-label="<?php esc_attr_e('Atividade recente da comunidade', 'vinspe'); ?>"
+                            aria-label="<?php echo esc_attr($isEn ? 'Recent community activity' : 'Atividade recente da comunidade'); ?>"
                         >
                             <?php foreach ($communityFeed as $item) : ?>
                                 <?php include get_template_directory() . '/templates/partials/feed-item.php'; ?>
@@ -445,15 +544,15 @@ include get_template_directory() . '/templates/partials/nav.php';
                         </div>
                     </section>
 
-                    <section class="community-pulse__submodule community-pulse__submodule--review" aria-label="<?php esc_attr_e('Review em destaque', 'vinspe'); ?>">
+                    <section class="community-pulse__submodule community-pulse__submodule--review" aria-label="<?php echo esc_attr($isEn ? 'Featured review' : 'Review em destaque'); ?>">
                         <div class="community-pulse__review-header">
-                            <p class="community-pulse__label"><?php esc_html_e('Review em destaque', 'vinspe'); ?></p>
-                            <span class="community-pulse__review-badge"><?php esc_html_e('Escolha da comunidade', 'vinspe'); ?></span>
+                            <p class="community-pulse__label"><?php echo esc_html($isEn ? 'Featured review' : 'Review em destaque'); ?></p>
+                            <span class="community-pulse__review-badge"><?php echo esc_html($isEn ? "Community's choice" : 'Escolha da comunidade'); ?></span>
                         </div>
                         <div class="community-pulse__review-card">
                             <div class="community-pulse__review-quote-wrap">
                                 <span class="community-pulse__review-quote-mark" aria-hidden="true">"</span>
-                                <blockquote class="community-pulse__review-quote"><?php esc_html_e('Direção de arte impecável. Cada corte parece pensado para virar memória pop.', 'vinspe'); ?></blockquote>
+                                <blockquote class="community-pulse__review-quote"><?php echo esc_html($isEn ? 'Flawless art direction. Every cut feels designed to become pop culture memory.' : 'Direção de arte impecável. Cada corte parece pensado para virar memória pop.'); ?></blockquote>
                             </div>
                             <div class="community-pulse__review-footer">
                                 <div class="community-pulse__review-author">
@@ -462,11 +561,11 @@ include get_template_directory() . '/templates/partials/nav.php';
                                     </span>
                                     <div class="community-pulse__review-author-info">
                                         <strong><?php echo esc_html($heroReviewerName); ?></strong>
-                                        <span><?php esc_html_e('sobre', 'vinspe'); ?> <em><?php echo esc_html($highlightReviewVideo); ?></em></span>
+                                        <span><?php echo esc_html($isEn ? 'on' : 'sobre'); ?> <em><?php echo esc_html((string)($heroVideo->title ?? $heroVideo->title_pt_br ?? '')); ?></em></span>
                                     </div>
                                     <span class="community-pulse__review-score"><?php echo esc_html(number_format($highlightReviewRating, 1)); ?></span>
                                 </div>
-                                <a class="community-pulse__link" href="<?php echo esc_url(home_url('/videoclipe/bad-romance-lady-gaga')); ?>" data-spa-link><?php esc_html_e('Ler review completo', 'vinspe'); ?></a>
+                                <a class="community-pulse__link" href="<?php echo esc_url(home_url('/videoclipe/bad-romance-lady-gaga')); ?>" data-spa-link><?php echo esc_html($isEn ? 'Read full review' : 'Ler review completo'); ?></a>
                             </div>
                         </div>
                     </section>
@@ -476,15 +575,74 @@ include get_template_directory() . '/templates/partials/nav.php';
 
     <section class="home-section home-section--studio" aria-labelledby="lists-heading">
         <div class="container">
-            <div class="section__header"><div><p class="section__eyebrow"><?php esc_html_e('Curadoria da comunidade', 'vinspe'); ?></p><h2 id="lists-heading" class="section__title"><?php esc_html_e('Listas populares', 'vinspe'); ?></h2></div><a class="btn btn--outline btn--sm" href="<?php echo esc_url(home_url('/listas')); ?>" data-spa-link><?php esc_html_e('Ver todas as listas', 'vinspe'); ?></a></div>
+            <div class="section__header"><div><p class="section__eyebrow"><?php echo esc_html($isEn ? 'Community curation' : 'Curadoria da comunidade'); ?></p><h2 id="lists-heading" class="section__title"><?php echo esc_html($isEn ? 'Popular lists' : 'Listas populares'); ?></h2></div><a class="btn btn--outline btn--sm" href="<?php echo esc_url(vinspe_url('/listas')); ?>" data-spa-link><?php echo esc_html($isEn ? 'View all lists' : 'Ver todas as listas'); ?></a></div>
             <div class="grid grid--lists"><?php foreach ($popularLists as $list) : ?><?php include get_template_directory() . '/templates/partials/list-card.php'; ?><?php endforeach; ?></div>
         </div>
     </section>
 
     <section class="home-contribute" aria-labelledby="contribute-heading">
+        <div class="home-contribute__bg" aria-hidden="true"><div class="home-contribute__bg-glow"></div></div>
         <div class="container home-contribute__inner">
-            <div class="home-contribute__content"><p class="section__eyebrow home-contribute__eyebrow"><?php esc_html_e('Faça parte', 'vinspe'); ?></p><h2 id="contribute-heading" class="home-contribute__title"><?php esc_html_e('Construa o catálogo que leva videoclipes a sério.', 'vinspe'); ?></h2><p class="home-contribute__text"><?php esc_html_e('Crie páginas, sugira correções, avalie clipes e organize suas listas favoritas.', 'vinspe'); ?></p><div class="home-contribute__actions"><a class="btn btn--primary btn--lg" href="<?php echo esc_url(wp_registration_url()); ?>"><?php esc_html_e('Criar conta', 'vinspe'); ?></a><a class="btn btn--hero-outline btn--lg" href="<?php echo esc_url(home_url('/contribuir')); ?>" data-spa-link><?php esc_html_e('Contribuir com um videoclipe', 'vinspe'); ?></a></div></div>
-            <div class="home-contribute__visual" aria-hidden="true"><span class="home-contribute__mini-card"><small>Criar review</small><b>Avalie direção, edição e impacto</b><em>leva 2 min</em></span><span class="home-contribute__mini-card"><small>Sugerir videoclipe</small><b>Adicione um clássico ausente</b><em>catálogo aberto</em></span><span class="home-contribute__mini-card"><small>Criar lista</small><b>Monte sua curadoria visual</b><em>31 videoclipes</em></span><span class="home-contribute__mini-card"><small>Corrigir ficha técnica</small><b>Ajude a refinar os créditos</b><em>comunidade</em></span></div>
+
+            <?php if (is_user_logged_in()) :
+                $currentUser = wp_get_current_user();
+                $userLogin   = $currentUser->user_login;
+                $displayName = $currentUser->display_name ?: $currentUser->user_login;
+                $firstName   = explode(' ', $displayName)[0];
+            ?>
+            <!-- LOGADO: ações diretas, sem CTA de registro -->
+            <div class="home-contribute__content">
+                <p class="section__eyebrow home-contribute__eyebrow"><?php echo esc_html($isEn ? 'Your contribution' : 'Sua contribuição'); ?></p>
+                <h2 id="contribute-heading" class="home-contribute__title">
+                    <?php echo esc_html($isEn ? "What do you want to do today, $firstName?" : "O que você quer fazer hoje, $firstName?"); ?>
+                </h2>
+                <p class="home-contribute__text">
+                    <?php echo esc_html($isEn ? 'Keep building the catalog, rate a clip, create a list or suggest a music video.' : 'Continue construindo o catálogo, avalie um clipe, crie uma lista ou sugira um videoclipe.'); ?>
+                </p>
+                <div class="home-contribute__actions">
+                    <a class="btn btn--primary btn--lg" href="<?php echo esc_url(vinspe_url('/videoclipes')); ?>" data-spa-link><?php echo esc_html($isEn ? 'Rate a clip' : 'Avaliar um clipe'); ?></a>
+                    <a class="btn btn--hero-outline btn--lg" href="<?php echo esc_url(vinspe_url('/listas')); ?>" data-spa-link><?php echo esc_html($isEn ? 'My lists' : 'Minhas listas'); ?></a>
+                    <a class="home-contribute__text-link" href="<?php echo esc_url(vinspe_url('/contribuir')); ?>" data-spa-link><?php echo esc_html($isEn ? 'Suggest a music video →' : 'Sugerir videoclipe →'); ?></a>
+                </div>
+            </div>
+            <div class="home-contribute__visual" aria-hidden="true">
+                <a href="<?php echo esc_url(vinspe_url('/videoclipes')); ?>" class="home-contribute__mini-card home-contribute__mini-card--link" data-spa-link>
+                    <small><?php echo esc_html($isEn ? 'Review' : 'Avaliar'); ?></small><b><?php echo esc_html($isEn ? 'Find a clip and leave your score' : 'Encontre um clipe e deixe sua nota'); ?></b><em><?php echo esc_html($isEn ? 'review now' : 'review agora'); ?></em>
+                </a>
+                <a href="<?php echo esc_url(vinspe_url('/listas')); ?>" class="home-contribute__mini-card home-contribute__mini-card--link" data-spa-link>
+                    <small><?php echo esc_html($isEn ? 'Create list' : 'Criar lista'); ?></small><b><?php echo esc_html($isEn ? 'Build your visual curation' : 'Monte sua curadoria visual'); ?></b><em><?php echo esc_html($isEn ? 'new list' : 'nova lista'); ?></em>
+                </a>
+                <a href="<?php echo esc_url(vinspe_url('/contribuir')); ?>" class="home-contribute__mini-card home-contribute__mini-card--link" data-spa-link>
+                    <small><?php echo esc_html($isEn ? 'Suggest clip' : 'Sugerir videoclipe'); ?></small><b><?php echo esc_html($isEn ? 'Add a missing classic' : 'Adicione um clássico ausente'); ?></b><em><?php echo esc_html($isEn ? 'open catalog' : 'catálogo aberto'); ?></em>
+                </a>
+                <a href="<?php echo esc_url(vinspe_url('/feed')); ?>" class="home-contribute__mini-card home-contribute__mini-card--link" data-spa-link>
+                    <small>Feed</small><b><?php echo esc_html($isEn ? 'See what the community is reviewing' : 'Veja o que a comunidade está avaliando'); ?></b><em><?php echo esc_html($isEn ? 'live now' : 'atualizado agora'); ?></em>
+                </a>
+            </div>
+
+            <?php else : ?>
+            <!-- NÃO LOGADO: CTA de registro -->
+            <div class="home-contribute__content">
+                <p class="section__eyebrow home-contribute__eyebrow"><?php echo esc_html($isEn ? 'Join us' : 'Faça parte'); ?></p>
+                <h2 id="contribute-heading" class="home-contribute__title">
+                    <?php echo esc_html($isEn ? 'Build the catalog that takes music videos seriously.' : 'Construa o catálogo que leva videoclipes a sério.'); ?>
+                </h2>
+                <p class="home-contribute__text">
+                    <?php echo esc_html($isEn ? 'Create a free account, rate clips, organize lists and contribute to the largest music video database.' : 'Crie uma conta grátis, avalie clipes, organize listas e contribua com o maior banco de dados de videoclipes em português.'); ?>
+                </p>
+                <div class="home-contribute__actions">
+                    <a class="btn btn--primary btn--lg" href="<?php echo esc_url(wp_registration_url()); ?>"><?php echo esc_html($isEn ? 'Create free account' : 'Criar conta grátis'); ?></a>
+                    <a class="btn btn--hero-outline btn--lg" href="<?php echo esc_url(vinspe_url('/contribuir')); ?>" data-spa-link><?php echo esc_html($isEn ? 'Submit a music video' : 'Contribuir com um videoclipe'); ?></a>
+                </div>
+            </div>
+            <div class="home-contribute__visual" aria-hidden="true">
+                <span class="home-contribute__mini-card"><small><?php echo esc_html($isEn ? 'Review' : 'Criar review'); ?></small><b><?php echo esc_html($isEn ? 'Rate direction, editing and impact' : 'Avalie direção, edição e impacto'); ?></b><em><?php echo esc_html($isEn ? '2 min' : 'leva 2 min'); ?></em></span>
+                <span class="home-contribute__mini-card"><small><?php echo esc_html($isEn ? 'Suggest clip' : 'Sugerir videoclipe'); ?></small><b><?php echo esc_html($isEn ? 'Add a missing classic' : 'Adicione um clássico ausente'); ?></b><em><?php echo esc_html($isEn ? 'open catalog' : 'catálogo aberto'); ?></em></span>
+                <span class="home-contribute__mini-card"><small><?php echo esc_html($isEn ? 'Create list' : 'Criar lista'); ?></small><b><?php echo esc_html($isEn ? 'Build your visual curation' : 'Monte sua curadoria visual'); ?></b><em>31 videoclipes</em></span>
+                <span class="home-contribute__mini-card"><small><?php echo esc_html($isEn ? 'Fix credits' : 'Corrigir ficha técnica'); ?></small><b><?php echo esc_html($isEn ? 'Help refine the credits' : 'Ajude a refinar os créditos'); ?></b><em><?php echo esc_html($isEn ? 'community' : 'comunidade'); ?></em></span>
+            </div>
+            <?php endif; ?>
+
         </div>
     </section>
 </main>

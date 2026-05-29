@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vinspe\Modules\Lists\Controllers;
 
 use Vinspe\Modules\API\ResponseFactory;
-use Vinspe\Modules\Lists\Services\FavoriteService;
+use Vinspe\Modules\Playlists\Services\FavoriteService;
 
 /**
  * REST controller for user favorites.
@@ -112,6 +112,7 @@ final class FavoriteRestController
                 'music_video_id' => $musicVideoId,
                 'favorited'      => true,
                 'created'        => $created,
+                'favorite_count' => $this->favoriteService->countForMusicVideo($musicVideoId),
             ]),
             $created ? 201 : 200,
         );
@@ -127,6 +128,7 @@ final class FavoriteRestController
                 'music_video_id' => $musicVideoId,
                 'favorited'      => false,
                 'removed'        => $removed,
+                'favorite_count' => $this->favoriteService->countForMusicVideo($musicVideoId),
             ]),
             200,
         );

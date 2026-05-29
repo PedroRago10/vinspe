@@ -8,7 +8,7 @@ if (!isset($mv)) {
 
 $id = (int) ($mv->id ?? $mv->ID ?? 0);
 $slug = (string) ($mv->slug ?? $mv->post_name ?? '');
-$title = (string) ($mv->title ?? $mv->post_title ?? $mv->title_pt_br ?? __('Videoclipe sem titulo', 'vinspe'));
+$title = (string) ($mv->title ?? $mv->post_title ?? $mv->title_pt_br ?? (vinspe_lang() === 'en' ? 'Untitled music video' : __('Videoclipe sem titulo', 'vinspe')));
 $artist = (string) ($mv->artist_name ?? $mv->artist ?? '');
 $year = isset($mv->release_year) ? (int) $mv->release_year : null;
 $rating = isset($mv->avg_rating) ? (float) $mv->avg_rating : null;
@@ -88,11 +88,16 @@ $fallbackBg = (string) ($mv->_gradient ?? $fallbackGradients[$id % count($fallba
 
         <div class="video-card__footer">
             <span class="video-card__review-count">
-                <?php echo esc_html(sprintf(_n('%d review', '%d reviews', max(1, $ratingCount), 'vinspe'), $ratingCount)); ?>
+                <?php
+                $isEn = vinspe_lang() === 'en';
+                echo esc_html($isEn
+                    ? sprintf('%d review%s', $ratingCount, $ratingCount !== 1 ? 's' : '')
+                    : sprintf(_n('%d review', '%d reviews', max(1, $ratingCount), 'vinspe'), $ratingCount));
+                ?>
             </span>
-            <div class="video-card__actions" aria-label="<?php esc_attr_e('Acoes rapidas', 'vinspe'); ?>">
-                <?php $music_video_id = $id; include __DIR__ . '/favorite-button.php'; ?>
-                <?php $object_type = 'music_video'; $object_id = $id; include __DIR__ . '/like-button.php'; ?>
+            <div class="video-card__actions" aria-label="<?php echo esc_attr($isEn ? 'Quick actions' : 'Acoes rapidas'); ?>">
+                <?php $music_video_id = $id; $is_favorite = in_array($id, $userFavoriteIds ?? [], true); include __DIR__ . '/favorite-button.php'; ?>
+                <?php $object_type = 'music_video'; $object_id = $id; $like_count = (int) ($mv->like_count ?? 0); $is_liked = !empty(($userLikedObjects ?? [])['music_video:' . $id]); include __DIR__ . '/like-button.php'; ?>
                 <?php include __DIR__ . '/add-to-list-button.php'; ?>
             </div>
         </div>

@@ -6,9 +6,13 @@ namespace Vinspe\Modules\Playlists;
 
 use Vinspe\Container;
 use Vinspe\Modules\API\ResponseFactory;
+use Vinspe\Modules\Lists\Controllers\FavoriteRestController;
+use Vinspe\Modules\Playlists\Repositories\FavoriteRepository;
+use Vinspe\Modules\Playlists\Repositories\ListCommentRepository;
 use Vinspe\Modules\Playlists\Controllers\PlaylistRestController;
 use Vinspe\Modules\Playlists\Repositories\PlaylistItemRepository;
 use Vinspe\Modules\Playlists\Repositories\PlaylistRepository;
+use Vinspe\Modules\Playlists\Services\FavoriteService;
 use Vinspe\Modules\Playlists\Services\PlaylistService;
 
 /**
@@ -41,6 +45,16 @@ final class Bootstrap
         );
 
         $this->container->singleton(
+            FavoriteRepository::class,
+            static fn () => new FavoriteRepository($wpdb),
+        );
+
+        $this->container->singleton(
+            ListCommentRepository::class,
+            static fn () => new ListCommentRepository($wpdb),
+        );
+
+        $this->container->singleton(
             PlaylistService::class,
             fn (Container $c) => new PlaylistService(
                 $c->make(PlaylistRepository::class),
@@ -49,11 +63,27 @@ final class Bootstrap
         );
 
         $this->container->singleton(
+            FavoriteService::class,
+            fn (Container $c) => new FavoriteService(
+                $c->make(FavoriteRepository::class),
+            ),
+        );
+
+        $this->container->singleton(
             PlaylistRestController::class,
             fn (Container $c) => new PlaylistRestController(
                 $c->make(PlaylistService::class),
                 $c->make(PlaylistRepository::class),
+                $c->make(PlaylistItemRepository::class),
                 new ResponseFactory(),
+                $c->make(ListCommentRepository::class),
+            ),
+        );
+
+        $this->container->singleton(
+            FavoriteRestController::class,
+            fn (Container $c) => new FavoriteRestController(
+                $c->make(FavoriteService::class),
             ),
         );
     }
@@ -64,6 +94,10 @@ final class Bootstrap
             /** @var PlaylistRestController $controller */
             $controller = $this->container->make(PlaylistRestController::class);
             $controller->register();
+
+            /** @var FavoriteRestController $favoriteController */
+            $favoriteController = $this->container->make(FavoriteRestController::class);
+            $favoriteController->register();
         });
     }
 }

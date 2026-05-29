@@ -6,8 +6,11 @@ namespace Vinspe\Modules\Social;
 
 use Vinspe\Container;
 use Vinspe\Modules\Reviews\Repositories\ReviewRepository;
+use Vinspe\Modules\Social\Controllers\CommentRestController;
 use Vinspe\Modules\Social\Controllers\FeedRestController;
 use Vinspe\Modules\Social\Controllers\LikeRestController;
+use Vinspe\Modules\Social\Controllers\NotificationRestController;
+use Vinspe\Modules\Social\Controllers\ProfileCommentRestController;
 use Vinspe\Modules\Social\Controllers\UserProfileRestController;
 use Vinspe\Modules\Social\Repositories\ActivityRepository;
 use Vinspe\Modules\Social\Repositories\CommentRepository;
@@ -122,12 +125,33 @@ final class Bootstrap
                 $c->make(UserProfileService::class),
             ),
         );
+
+        $this->container->singleton(
+            CommentRestController::class,
+            fn(Container $c) => new CommentRestController(
+                $c->make(CommentService::class),
+                $c->make(CommentRepository::class),
+            ),
+        );
+
+        $this->container->singleton(
+            NotificationRestController::class,
+            fn() => new NotificationRestController($wpdb),
+        );
+
+        $this->container->singleton(
+            ProfileCommentRestController::class,
+            fn() => new ProfileCommentRestController($wpdb),
+        );
     }
 
     public function boot(): void
     {
         // Register WordPress action hooks for the activity feed.
         $this->container->make(FeedService::class)->registerHooks();
+
+        // Hooks de notificação automática
+        $this->registerNotificationHooks();
 
         // Register REST routes for social endpoints.
         add_action('rest_api_init', function (): void {
@@ -142,6 +166,63 @@ final class Bootstrap
             /** @var LikeRestController $likeController */
             $likeController = $this->container->make(LikeRestController::class);
             $likeController->register();
+
+            /** @var CommentRestController $commentController */
+            $commentController = $this->container->make(CommentRestController::class);
+            $commentController->register();
+
+            /** @var NotificationRestController $notifController */
+            $notifController = $this->container->make(NotificationRestController::class);
+            $notifController->register();
+
+            /** @var ProfileCommentRestController $profileCommentController */
+            $profileCommentController = $this->container->make(ProfileCommentRestController::class);
+            $profileCommentController->register();
         });
+    }
+
+    /**
+     * Registra hooks WP que criam notificações automaticamente.
+     */
+    private function registerNotificationHooks(): void
+    {
+        global $wpdb;
+        $table = $wpdb->prefix . 'mv_notifications';
+
+        // Alguém seguiu o usuário
+        add_action('mvp/followed_user', static function (int $followerId, int $followedId) use ($wpdb, $table): void {
+            if ($followerId === $followedId) return;
+            $wpdb->insert($table, [
+                'user_id'     => $followedId,
+                'actor_id'    => $followerId,
+                'type'        => 'followed_you',
+                'object_type' => 'user',
+                'object_id'   => $followerId,
+            ], ['%d','%d','%s','%s','%d']);
+        }, 10, 2);
+
+        // Alguém curtiu review
+        add_action('mvp/review_liked', static function (int $likerId, int $reviewId, int $ownerId) use ($wpdb, $table): void {
+            if ($likerId === $ownerId) return;
+            $wpdb->insert($table, [
+                'user_id'     => $ownerId,
+                'actor_id'    => $likerId,
+                'type'        => 'liked_review',
+                'object_type' => 'review',
+                'object_id'   => $reviewId,
+            ], ['%d','%d','%s','%s','%d']);
+        }, 10, 3);
+
+        // Comentário em lista do usuário
+        add_action('mvp/list_comment', static function (int $commenterId, int $playlistId, int $ownerId) use ($wpdb, $table): void {
+            if ($commenterId === $ownerId) return;
+            $wpdb->insert($table, [
+                'user_id'     => $ownerId,
+                'actor_id'    => $commenterId,
+                'type'        => 'commented_list',
+                'object_type' => 'playlist',
+                'object_id'   => $playlistId,
+            ], ['%d','%d','%s','%s','%d']);
+        }, 10, 3);
     }
 }

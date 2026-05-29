@@ -95,4 +95,9 @@ final class FavoriteService
     {
         return $this->favoriteRepo->findByUser($userId, $page, $perPage);
     }
+
+    public function countForMusicVideo(int $mvId): int
+    {
+        return $this->favoriteRepo->countByMusicVideo($mvId);
+    }
 }

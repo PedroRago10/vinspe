@@ -109,6 +109,11 @@ final class CacheHeadersMiddleware
             return $response;
         }
 
+        if (str_contains($route, '/likes')) {
+            $response->header('Cache-Control', self::CACHE_CONTROL_PRIVATE);
+            return $response;
+        }
+
         // Non-GET requests must not be cached.
         if ($request->get_method() !== 'GET') {
             $response->header('Cache-Control', self::CACHE_CONTROL_PRIVATE);

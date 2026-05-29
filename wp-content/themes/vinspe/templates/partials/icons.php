@@ -1,0 +1,1 @@
+<?php declare(strict_types=1); /* SVG Sprite injected once in body - use vinspe_icon() helper */ ?>

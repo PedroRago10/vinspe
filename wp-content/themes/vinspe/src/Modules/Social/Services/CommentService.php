@@ -12,7 +12,7 @@ use Vinspe\Support\ValidationException;
  * Orchestrates comment creation, deletion and spam moderation.
  *
  * Responsibilities:
- *  - Enforce the maximum nesting depth of 2 levels (comment + one reply).
+ *  - Validate parent comments before storing nested replies.
  *  - Persist comments via CommentRepository.
  *  - Soft-delete comments by setting their status to 'hidden'.
  *  - Mark comments as spam and notify moderators via a WordPress action hook.
@@ -33,11 +33,7 @@ class CommentService
      * Post a new comment on behalf of $userId.
      *
      * When $input->parentId is set the method validates that the parent comment
-     * is itself a root comment (parent_id IS NULL). This enforces the maximum
-     * nesting depth of 2 levels: a root comment and a single reply level.
-     *
-     * Throws ValidationException with field 'parent_id' when the depth limit
-     * would be exceeded.
+     * exists and belongs to the same object, so replies can form a real thread.
      *
      * Returns the auto-increment ID of the newly created comment.
      *
@@ -49,7 +45,19 @@ class CommentService
     public function post(CommentInput $input, int $userId): int
     {
         if ($input->parentId !== null) {
-            $this->validateDepth($input->parentId);
+            $this->validateParent($input->parentId, $input->objectType, $input->objectId);
+        }
+
+        $duplicate = $this->commentRepo->findRecentDuplicate(
+            userId: $userId,
+            objectType: $input->objectType,
+            objectId: $input->objectId,
+            text: $input->text,
+            parentId: $input->parentId,
+        );
+
+        if ($duplicate !== null) {
+            return (int) $duplicate->id;
         }
 
         $commentId = $this->commentRepo->insert(
@@ -76,6 +84,27 @@ class CommentService
     public function delete(int $commentId, int $userId): bool
     {
         return $this->commentRepo->updateStatus($commentId, 'hidden');
+    }
+
+    /**
+     * Edit the text of a comment owned by $userId.
+     *
+     * Returns true on success; throws \RuntimeException if the comment
+     * does not exist or does not belong to $userId.
+     */
+    public function edit(int $commentId, int $userId, string $newText): bool
+    {
+        $comment = $this->commentRepo->findById($commentId);
+
+        if ($comment === null) {
+            throw new \RuntimeException('Comment not found.');
+        }
+
+        if ((int) $comment->user_id !== $userId) {
+            throw new \RuntimeException('Permission denied.');
+        }
+
+        return $this->commentRepo->updateText($commentId, $newText);
     }
 
     /**
@@ -126,7 +155,7 @@ class CommentService
      * @throws ValidationException
      * @throws \RuntimeException
      */
-    private function validateDepth(int $parentId): void
+    private function validateParent(int $parentId, string $objectType, int $objectId): void
     {
         $parent = $this->commentRepo->findById($parentId);
 
@@ -136,12 +165,13 @@ class CommentService
             );
         }
 
-        // If the parent already has a parent, adding a reply would create
-        // depth 3, which exceeds the maximum of 2.
-        if ($parent->parent_id !== null) {
+        if (
+            (string) ($parent->object_type ?? '') !== $objectType
+            || (int) ($parent->object_id ?? 0) !== $objectId
+        ) {
             throw ValidationException::forField(
                 'parent_id',
-                'Maximum comment nesting depth of 2 levels exceeded.'
+                'Parent comment does not belong to this object.'
             );
         }
     }

@@ -245,7 +245,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
             "SELECT
                 COUNT(*)                    AS rating_count,
                 AVG(rating)                 AS avg_rating,
-                AVG(rating_direction)       AS avg_direction,
                 AVG(rating_photography)     AS avg_photography,
                 AVG(rating_music)           AS avg_music,
                 AVG(rating_editing)         AS avg_editing,
@@ -262,7 +261,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
         $aggregates = [
             'avg_rating'      => $row !== null ? round((float) ($row['avg_rating'] ?? 0.0), 2) : 0.0,
             'rating_count'    => $row !== null ? (int) ($row['rating_count'] ?? 0) : 0,
-            'avg_direction'   => $row !== null && isset($row['avg_direction'])   && $row['avg_direction']   !== null ? round((float) $row['avg_direction'],   2) : null,
             'avg_photography' => $row !== null && isset($row['avg_photography']) && $row['avg_photography'] !== null ? round((float) $row['avg_photography'], 2) : null,
             'avg_music'       => $row !== null && isset($row['avg_music'])       && $row['avg_music']       !== null ? round((float) $row['avg_music'],       2) : null,
             'avg_editing'     => $row !== null && isset($row['avg_editing'])     && $row['avg_editing']     !== null ? round((float) $row['avg_editing'],     2) : null,
@@ -288,7 +286,7 @@ final class ReviewRepository implements ReviewRepositoryInterface
      * @param int         $musicVideoId Internal music video ID.
      * @param float       $rating       General rating (0.0–10.0).
      * @param array<string, float|null> $subRatings Associative array with keys:
-     *                                  direction, photography, music, editing, creativity.
+     *                                  photography, music, editing, creativity.
      * @param string|null $reviewText   Optional review text.
      *
      * @return int The new review ID (> 0) on success, 0 on failure.
@@ -304,7 +302,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
             'user_id'            => $userId,
             'music_video_id'     => $musicVideoId,
             'rating'             => $rating,
-            'rating_direction'   => $subRatings['direction']   ?? null,
             'rating_photography' => $subRatings['photography'] ?? null,
             'rating_music'       => $subRatings['music']       ?? null,
             'rating_editing'     => $subRatings['editing']     ?? null,
@@ -318,7 +315,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
             '%d', // user_id
             '%d', // music_video_id
             '%f', // rating
-            ($subRatings['direction']   ?? null) !== null ? '%f' : null,
             ($subRatings['photography'] ?? null) !== null ? '%f' : null,
             ($subRatings['music']       ?? null) !== null ? '%f' : null,
             ($subRatings['editing']     ?? null) !== null ? '%f' : null,
@@ -369,7 +365,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
 
         $data = [
             'rating'             => $rating,
-            'rating_direction'   => $subRatings['direction']   ?? null,
             'rating_photography' => $subRatings['photography'] ?? null,
             'rating_music'       => $subRatings['music']       ?? null,
             'rating_editing'     => $subRatings['editing']     ?? null,
@@ -379,7 +374,6 @@ final class ReviewRepository implements ReviewRepositoryInterface
 
         $formats = [
             '%f', // rating
-            $subRatings['direction']   !== null ? '%f' : null,
             $subRatings['photography'] !== null ? '%f' : null,
             $subRatings['music']       !== null ? '%f' : null,
             $subRatings['editing']     !== null ? '%f' : null,

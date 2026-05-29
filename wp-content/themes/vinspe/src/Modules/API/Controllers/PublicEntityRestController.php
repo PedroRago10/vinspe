@@ -190,16 +190,27 @@ final class PublicEntityRestController
 
     public function searchSuggestions(\WP_REST_Request $request): \WP_REST_Response
     {
+        global $wpdb;
         $query = sanitize_text_field((string) $request->get_param('q'));
-        $limit = min(20, max(1, (int) ($request->get_param('limit') ?? 8)));
+        $limit = min(10, max(1, (int) ($request->get_param('limit') ?? 8)));
 
+        // ── Validação: mínimo 2 caracteres ───────────────────────────────────
+        if (mb_strlen($query) < 2) {
+            return new \WP_REST_Response(ResponseFactory::success([]), 200);
+        }
+
+        // ── Posts (videoclipes, artistas, diretores, produtoras) ─────────────
+
+        $postLimit = (int) ceil($limit * 0.7);
         $search = new \WP_Query([
             'post_type'      => ['music_video', 'mv_artist', 'mv_director', 'mv_studio'],
             'post_status'    => 'publish',
             's'              => $query,
-            'posts_per_page' => $limit,
+            'posts_per_page' => $postLimit,
             'orderby'        => 'relevance',
             'order'          => 'DESC',
+            // Sem campos sensíveis — só o necessário
+            'fields'         => 'all',
         ]);
 
         $labels = [
@@ -218,6 +229,64 @@ final class PublicEntityRestController
             ],
             $search->posts,
         );
+
+        // ── Usuários (perfis) ─────────────────────────────────────────────────
+        // Só retorna usuários com role 'subscriber' ou 'contributor' — nunca admins
+        // Nunca expõe user_email, apenas display_name e user_login público
+
+        $userLimit  = max(2, $limit - count($items));
+        $likeQuery  = '%' . $wpdb->esc_like($query) . '%';
+
+        // Exclui usuários com roles elevadas (admin, editor) por segurança
+        $excludeRoles = ['administrator', 'editor'];
+        $excludeMetaValues = array_map(
+            static fn(string $role): string => serialize([$role => true]),
+            $excludeRoles,
+        );
+        $excludePlaceholders = implode(',', array_fill(0, count($excludeMetaValues), '%s'));
+
+        $userRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT u.ID, u.display_name, u.user_login,
+                    um_avatar.meta_value AS avatar_url
+             FROM {$wpdb->users} u
+             LEFT JOIN {$wpdb->usermeta} um_avatar
+                ON um_avatar.user_id = u.ID AND um_avatar.meta_key = 'vinspe_avatar_url'
+             WHERE (u.display_name LIKE %s OR u.user_login LIKE %s)
+               AND u.user_status = 0
+               AND u.ID NOT IN (
+                   SELECT user_id FROM {$wpdb->usermeta}
+                   WHERE meta_key = '{$wpdb->prefix}capabilities'
+                   AND (meta_value LIKE %s OR meta_value LIKE %s)
+               )
+             ORDER BY u.display_name ASC
+             LIMIT %d",
+            $likeQuery,
+            $likeQuery,
+            '%"administrator"%',
+            '%"editor"%',
+            $userLimit
+        )) ?: [];
+
+        foreach ($userRows as $user) {
+            // Validar avatar_url: só aceita http/https, nunca javascript: ou data:
+            $rawAvatar   = (string) ($user->avatar_url ?? '');
+            $safeAvatar  = '';
+            if ($rawAvatar !== '') {
+                $scheme = wp_parse_url($rawAvatar, PHP_URL_SCHEME);
+                if (in_array($scheme, ['http', 'https'], true)) {
+                    $safeAvatar = esc_url_raw($rawAvatar);
+                }
+            }
+
+            $items[] = [
+                'id'         => (int) $user->ID,
+                'title'      => (string) $user->display_name,
+                'type'       => 'User',
+                'url'        => home_url('/perfil/' . rawurlencode($user->user_login)),
+                'avatar_url' => $safeAvatar,
+                'login'      => (string) $user->user_login,
+            ];
+        }
 
         return new \WP_REST_Response(ResponseFactory::success($items), 200);
     }

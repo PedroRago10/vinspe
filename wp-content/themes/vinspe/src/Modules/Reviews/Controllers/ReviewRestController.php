@@ -333,7 +333,6 @@ final class ReviewRestController
     private function parseLegacySubRatings(\WP_REST_Request $request): array
     {
         $map = [
-            'direction'   => 'rating_direction',
             'photography' => 'rating_photography',
             'music'       => 'rating_music',
             'editing'     => 'rating_editing',
@@ -400,7 +399,7 @@ final class ReviewRestController
                 'required'          => false,
                 'default'           => [],
                 'validate_callback' => static fn ($v) => $v === null || is_array($v),
-                'description'       => 'Optional sub-ratings map: direction, photography, music, editing, creativity (each 0.0–10.0).',
+                'description'       => 'Optional sub-ratings map: photography, music, editing, creativity (each 0.0–10.0).',
             ],
             'review_text' => [
                 'required'          => false,

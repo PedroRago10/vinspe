@@ -52,7 +52,6 @@ final class ReviewHistoryRepository
                 user_id,
                 music_video_id,
                 rating,
-                rating_direction,
                 rating_photography,
                 rating_music,
                 rating_editing,
@@ -78,7 +77,6 @@ final class ReviewHistoryRepository
                 'user_id'            => (int) $row['user_id'],
                 'music_video_id'     => (int) $row['music_video_id'],
                 'rating'             => (float) $row['rating'],
-                'rating_direction'   => $row['rating_direction']   !== null ? (float) $row['rating_direction']   : null,
                 'rating_photography' => $row['rating_photography'] !== null ? (float) $row['rating_photography'] : null,
                 'rating_music'       => $row['rating_music']       !== null ? (float) $row['rating_music']       : null,
                 'rating_editing'     => $row['rating_editing']     !== null ? (float) $row['rating_editing']     : null,
@@ -91,7 +89,6 @@ final class ReviewHistoryRepository
                 '%d', // user_id
                 '%d', // music_video_id
                 '%f', // rating
-                $row['rating_direction']   !== null ? '%f' : null,
                 $row['rating_photography'] !== null ? '%f' : null,
                 $row['rating_music']       !== null ? '%f' : null,
                 $row['rating_editing']     !== null ? '%f' : null,

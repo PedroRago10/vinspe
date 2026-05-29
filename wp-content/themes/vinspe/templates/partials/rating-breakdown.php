@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 $rows = $rows ?? [
-    'Direção' => $mv->avg_direction ?? null,
     'Fotografia' => $mv->avg_photography ?? null,
     'Música' => $mv->avg_music ?? null,
     'Edição' => $mv->avg_editing ?? null,

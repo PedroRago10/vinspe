@@ -135,6 +135,10 @@ final class MusicVideoRestController
                              : 'DESC',
             page:        $page,
             perPage:     $perPage,
+            // favorited_by_me=1 filters to current user's favorites
+            favoritedByUser: $request->get_param('favorited_by_me')
+                             ? get_current_user_id() ?: null
+                             : null,
         );
 
         $result = $this->mvService->getListings($criteria);
@@ -250,6 +254,13 @@ final class MusicVideoRestController
                     ),
                     'sanitize_callback' => static fn ($v) => strtoupper(sanitize_text_field((string) $v)),
                     'description'       => 'Sort direction: ASC or DESC.',
+                ],
+                'favorited_by_me' => [
+                    'required'          => false,
+                    'default'           => false,
+                    'validate_callback' => static fn ($v) => in_array($v, [true, false, '0', '1', 0, 1], true),
+                    'sanitize_callback' => 'rest_sanitize_boolean',
+                    'description'       => 'When true, filters to videos favorited by the authenticated user.',
                 ],
             ],
         );

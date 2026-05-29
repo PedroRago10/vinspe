@@ -410,6 +410,13 @@ class MusicVideoRepository implements RepositoryInterface
             $params[] = $criteria->minRating;
         }
 
+        // --- Favorited by user filter ---
+        if ($criteria->favoritedByUser !== null) {
+            $favTable = $this->wpdb->prefix . 'mv_favorites';
+            $joins[]  = "INNER JOIN `{$favTable}` fav ON fav.music_video_id = mv.id AND fav.user_id = %d";
+            $params[] = $criteria->favoritedByUser;
+        }
+
         $joinSql  = implode(' ', $joins);
         $whereSql = 'WHERE ' . implode(' AND ', $wheres);
         $orderBy  = $criteria->safeOrderBy();
@@ -488,6 +495,7 @@ class MusicVideoRepository implements RepositoryInterface
         $whereSql = 'WHERE ' . implode(' AND ', $wheres);
         $perPage  = min($criteria->perPage, 100);
         $offset   = $criteria->offset();
+        $orderBy  = $criteria->safeOrderBy();
 
         $countSql = "SELECT COUNT(DISTINCT mv.id)"
             . " FROM `{$this->table}` mv"
@@ -498,7 +506,7 @@ class MusicVideoRepository implements RepositoryInterface
             . " FROM `{$this->table}` mv"
             . " {$joinSql}"
             . " {$whereSql}"
-            . " ORDER BY mv.avg_rating DESC, mv.rating_count DESC"
+            . " ORDER BY mv.{$orderBy} DESC, mv.rating_count DESC"
             . $this->wpdb->prepare(' LIMIT %d OFFSET %d', $perPage, $offset);
 
         if (!empty($params)) {
@@ -650,7 +658,7 @@ class MusicVideoRepository implements RepositoryInterface
     private function listingCacheKey(ListingCriteria $criteria): string
     {
         return sprintf(
-            'listing:%s:%s:%s:%s:%s:%s:%s:%d:%d',
+            'listing:%s:%s:%s:%s:%s:%s:%s:%d:%d:%s',
             (string) $criteria->genreId,
             (string) $criteria->countryCode,
             (string) $criteria->artistId,
@@ -660,6 +668,7 @@ class MusicVideoRepository implements RepositoryInterface
             $criteria->safeOrderDir(),
             $criteria->page,
             $criteria->perPage,
+            (string) $criteria->favoritedByUser,
         );
     }
 
@@ -669,10 +678,11 @@ class MusicVideoRepository implements RepositoryInterface
     private function rankingCacheKey(RankingCriteria $criteria): string
     {
         return sprintf(
-            'ranking:%s:%s:%s:%d:%d',
+            'ranking:%s:%s:%s:%s:%d:%d',
             (string) $criteria->genreId,
             (string) $criteria->countryCode,
             (string) $criteria->period,
+            $criteria->safeOrderBy(),
             $criteria->page,
             $criteria->perPage,
         );

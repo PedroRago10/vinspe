@@ -53,9 +53,12 @@ final class PlaylistService
         ?string $description = null,
         string  $visibility  = 'public',
     ): int {
+        $slug = $this->playlistRepo->generateSlug($title);
+
         $playlist = (object) [
             'user_id'     => $userId,
             'title'       => $title,
+            'slug'        => $slug,
             'description' => $description,
             'visibility'  => $visibility,
         ];

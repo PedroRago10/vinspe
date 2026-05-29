@@ -29,7 +29,7 @@ $year = isset($mv->release_year) ? (int) $mv->release_year : null;
         <?php endif; ?>
         <div class="video-hero__actions">
             <a class="btn btn--primary" href="#review-composer"><?php esc_html_e('Avaliar', 'vinspe'); ?></a>
-            <?php $music_video_id = (int) ($mv->id ?? 0); include __DIR__ . '/favorite-button.php'; ?>
+            <?php $music_video_id = (int) ($mv->id ?? 0); $is_favorite = in_array($music_video_id, $userFavoriteIds ?? [], true); include __DIR__ . '/favorite-button.php'; ?>
             <?php include __DIR__ . '/add-to-list-button.php'; ?>
         </div>
     </div>

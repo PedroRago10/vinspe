@@ -62,6 +62,18 @@ final class FavoriteRepository
         return $count > 0;
     }
 
+    public function countByMusicVideo(int $musicVideoId): int
+    {
+        $table = $this->table();
+
+        return (int) $this->wpdb->get_var(
+            $this->wpdb->prepare(
+                "SELECT COUNT(*) FROM `{$table}` WHERE music_video_id = %d",
+                $musicVideoId,
+            ),
+        );
+    }
+
     /**
      * Return a paginated list of favorites for a user, ordered by added_at DESC.
      *

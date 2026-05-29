@@ -1,0 +1,884 @@
+/*
+ * Vinspe Admin CSS — Design System
+ * Estilo profissional para o painel de administração.
+ * Carregado apenas nas páginas do admin Vinspe (slug: vinspe-*).
+ */
+
+/* ─── Tokens ─────────────────────────────────────────────────────────────── */
+:root {
+    --va-red:       #bc1f2e;
+    --va-red-dark:  #941826;
+    --va-red-soft:  rgba(188, 31, 46, 0.12);
+    --va-bg:        #0f0f11;
+    --va-surface:   #18181c;
+    --va-surface2:  #202026;
+    --va-border:    rgba(255, 255, 255, 0.08);
+    --va-border2:   rgba(255, 255, 255, 0.14);
+    --va-text:      #f0ede8;
+    --va-muted:     rgba(240, 237, 232, 0.45);
+    --va-muted2:    rgba(240, 237, 232, 0.65);
+    --va-green:     #22c55e;
+    --va-yellow:    #eab308;
+    --va-blue:      #3b82f6;
+    --va-radius:    10px;
+    --va-radius-lg: 14px;
+    --va-shadow:    0 4px 24px rgba(0, 0, 0, 0.45);
+    --va-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --va-font:      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ─── Base reset para as páginas Vinspe ─────────────────────────────────── */
+.vinspe-admin-page,
+.vinspe-admin-page #wpwrap,
+.vinspe-admin-page #wpcontent,
+.vinspe-admin-page #wpbody,
+.vinspe-admin-page #wpbody-content {
+    background: var(--va-bg) !important;
+    color: var(--va-text);
+}
+
+.vinspe-admin-page .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    color: var(--va-text);
+    font-family: var(--va-font);
+}
+
+/* Remove o fundo branco padrão do .wp-heading-inline */
+.vinspe-admin-page h1.wp-heading-inline,
+.vinspe-admin-page h1,
+.vinspe-admin-page h2 {
+    color: var(--va-text);
+}
+
+/* Remove bordas e backgrounds padrão de postbox/metabox */
+.vinspe-admin-page .postbox,
+.vinspe-admin-page #poststuff {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* ─── Page header ────────────────────────────────────────────────────────── */
+.va-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px 0 28px;
+    border-bottom: 1px solid var(--va-border);
+    margin-bottom: 32px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.va-page-header__left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.va-page-header__icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--va-radius);
+    background: var(--va-red-soft);
+    border: 1px solid rgba(188, 31, 46, 0.25);
+    display: grid;
+    place-items: center;
+    color: var(--va-red);
+    flex-shrink: 0;
+}
+
+.va-page-header__title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--va-text);
+    margin: 0;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.va-page-header__sub {
+    font-size: 13px;
+    color: var(--va-muted);
+    margin: 3px 0 0;
+}
+
+.va-page-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ─── Botões ─────────────────────────────────────────────────────────────── */
+.va-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 16px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+    font-family: var(--va-font);
+}
+
+.va-btn--primary {
+    background: var(--va-red);
+    color: #fff;
+    border-color: var(--va-red);
+    box-shadow: 0 2px 8px rgba(188, 31, 46, 0.35);
+}
+
+.va-btn--primary:hover,
+.va-btn--primary:focus {
+    background: var(--va-red-dark);
+    border-color: var(--va-red-dark);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(188, 31, 46, 0.45);
+    text-decoration: none;
+}
+
+.va-btn--secondary {
+    background: var(--va-surface2);
+    color: var(--va-text);
+    border-color: var(--va-border2);
+}
+
+.va-btn--secondary:hover,
+.va-btn--secondary:focus {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.2);
+    text-decoration: none;
+}
+
+.va-btn--ghost {
+    background: transparent;
+    color: var(--va-muted2);
+    border-color: transparent;
+}
+
+.va-btn--ghost:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--va-text);
+    text-decoration: none;
+}
+
+.va-btn--danger {
+    background: rgba(220, 38, 38, 0.12);
+    color: #f87171;
+    border-color: rgba(220, 38, 38, 0.25);
+}
+
+.va-btn--danger:hover {
+    background: rgba(220, 38, 38, 0.2);
+    color: #fca5a5;
+    text-decoration: none;
+}
+
+.va-btn--sm {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.va-btn--lg {
+    height: 44px;
+    padding: 0 24px;
+    font-size: 15px;
+    border-radius: 10px;
+}
+
+/* ─── Stat cards (dashboard) ─────────────────────────────────────────────── */
+.va-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.va-stat-card {
+    background: var(--va-surface);
+    border: 1px solid var(--va-border);
+    border-radius: var(--va-radius-lg);
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s, transform 0.15s;
+    text-decoration: none;
+}
+
+.va-stat-card:hover {
+    border-color: var(--va-border2);
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+.va-stat-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.va-stat-card__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+}
+
+.va-stat-card__icon--red    { background: rgba(188, 31, 46, 0.14); color: #ff6170; }
+.va-stat-card__icon--green  { background: rgba(34, 197, 94, 0.12); color: #4ade80; }
+.va-stat-card__icon--blue   { background: rgba(59, 130, 246, 0.12); color: #60a5fa; }
+.va-stat-card__icon--yellow { background: rgba(234, 179, 8, 0.12); color: #facc15; }
+.va-stat-card__icon--purple { background: rgba(139, 92, 246, 0.12); color: #a78bfa; }
+.va-stat-card__icon--orange { background: rgba(249, 115, 22, 0.12); color: #fb923c; }
+
+.va-stat-card__value {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--va-text);
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.va-stat-card__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--va-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.va-stat-card__trend {
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.va-stat-card__trend--up   { color: var(--va-green); }
+.va-stat-card__trend--down { color: #f87171; }
+.va-stat-card__trend--neu  { color: var(--va-muted); }
+
+/* ─── Seção / Card genérico ──────────────────────────────────────────────── */
+.va-section {
+    background: var(--va-surface);
+    border: 1px solid var(--va-border);
+    border-radius: var(--va-radius-lg);
+    margin-bottom: 24px;
+    overflow: hidden;
+}
+
+.va-section__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--va-border);
+    gap: 12px;
+}
+
+.va-section__title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--va-text);
+    margin: 0;
+}
+
+.va-section__actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.va-section__body {
+    padding: 20px 22px;
+}
+
+/* ─── Tabela profissional ────────────────────────────────────────────────── */
+.va-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.va-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--va-text);
+}
+
+.va-table thead th {
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--va-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--va-border);
+    background: rgba(255, 255, 255, 0.02);
+    white-space: nowrap;
+}
+
+.va-table thead th:first-child { border-radius: 0; }
+
+.va-table tbody tr {
+    border-bottom: 1px solid var(--va-border);
+    transition: background 0.1s;
+}
+
+.va-table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.va-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.va-table td {
+    padding: 13px 16px;
+    vertical-align: middle;
+    color: var(--va-text);
+}
+
+.va-table td.muted {
+    color: var(--va-muted);
+}
+
+.va-table__thumb {
+    width: 52px;
+    height: 29px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--va-surface2);
+    display: block;
+}
+
+.va-table__title {
+    font-weight: 600;
+    color: var(--va-text);
+    text-decoration: none;
+    display: block;
+    line-height: 1.3;
+}
+
+.va-table__title:hover { color: var(--va-red); text-decoration: none; }
+
+.va-table__meta {
+    font-size: 11px;
+    color: var(--va-muted);
+    margin-top: 2px;
+}
+
+.va-table__actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+/* ─── Badges / Status ────────────────────────────────────────────────────── */
+.va-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.va-badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.va-badge--active    { background: rgba(34, 197, 94, 0.12);  color: #4ade80;  }
+.va-badge--active::before { background: #4ade80; }
+
+.va-badge--paused    { background: rgba(234, 179, 8, 0.12);  color: #facc15; }
+.va-badge--paused::before { background: #facc15; }
+
+.va-badge--ended,
+.va-badge--exhausted { background: rgba(148, 163, 184, 0.1); color: #94a3b8; }
+.va-badge--ended::before,
+.va-badge--exhausted::before { background: #94a3b8; }
+
+.va-badge--pending   { background: rgba(251, 146, 60, 0.12); color: #fb923c; }
+.va-badge--pending::before { background: #fb923c; }
+
+.va-badge--rejected  { background: rgba(220, 38, 38, 0.12);  color: #f87171; }
+.va-badge--rejected::before { background: #f87171; }
+
+.va-badge--published { background: rgba(34, 197, 94, 0.12);  color: #4ade80; }
+.va-badge--published::before { background: #4ade80; }
+
+.va-badge--draft     { background: rgba(148, 163, 184, 0.1); color: #94a3b8; }
+.va-badge--draft::before { background: #94a3b8; }
+
+/* ─── Form ───────────────────────────────────────────────────────────────── */
+.va-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.va-form-grid--3 {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.va-form-col-full {
+    grid-column: 1 / -1;
+}
+
+.va-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.va-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--va-muted2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.va-label--required::after {
+    content: ' *';
+    color: var(--va-red);
+}
+
+.va-input,
+.va-select,
+.va-textarea {
+    background: var(--va-surface2);
+    border: 1px solid var(--va-border2);
+    border-radius: 8px;
+    color: var(--va-text);
+    font-size: 14px;
+    padding: 10px 14px;
+    font-family: var(--va-font);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.va-input:focus,
+.va-select:focus,
+.va-textarea:focus {
+    border-color: var(--va-red);
+    box-shadow: 0 0 0 3px rgba(188, 31, 46, 0.15);
+    outline: none;
+}
+
+.va-input::placeholder { color: rgba(240, 237, 232, 0.25); }
+
+.va-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 38px;
+    cursor: pointer;
+    color-scheme: dark;
+}
+
+.va-select option {
+    background: #1a1a20;
+    color: #f0ede8;
+}
+
+.va-textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.6;
+}
+
+.va-hint {
+    font-size: 12px;
+    color: var(--va-muted);
+    line-height: 1.5;
+}
+
+.va-field--error .va-input,
+.va-field--error .va-select,
+.va-field--error .va-textarea {
+    border-color: rgba(220, 38, 38, 0.5);
+    background: rgba(220, 38, 38, 0.06);
+}
+
+.va-field__error-msg {
+    font-size: 12px;
+    color: #f87171;
+}
+
+/* ─── Toggle switch ──────────────────────────────────────────────────────── */
+.va-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.va-toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.va-toggle__track {
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+
+.va-toggle__track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    transition: transform 0.2s, background 0.2s;
+}
+
+.va-toggle input:checked + .va-toggle__track {
+    background: var(--va-red);
+    border-color: transparent;
+}
+
+.va-toggle input:checked + .va-toggle__track::after {
+    transform: translateX(20px);
+    background: #fff;
+}
+
+.va-toggle__label {
+    font-size: 14px;
+    color: var(--va-text);
+}
+
+/* ─── Radio group ────────────────────────────────────────────────────────── */
+.va-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.va-radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--va-border);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.va-radio:hover {
+    border-color: var(--va-border2);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.va-radio input { flex-shrink: 0; margin-top: 2px; accent-color: var(--va-red); }
+
+.va-radio__body { display: flex; flex-direction: column; gap: 2px; }
+
+.va-radio__title { font-size: 14px; font-weight: 600; color: var(--va-text); }
+
+.va-radio__desc  { font-size: 12px; color: var(--va-muted); }
+
+.va-radio--checked {
+    border-color: rgba(188, 31, 46, 0.4);
+    background: rgba(188, 31, 46, 0.06);
+}
+
+/* ─── Form actions bar ───────────────────────────────────────────────────── */
+.va-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 24px;
+    border-top: 1px solid var(--va-border);
+    margin-top: 24px;
+}
+
+/* ─── Empty state ────────────────────────────────────────────────────────── */
+.va-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--va-muted);
+}
+
+.va-empty__icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--va-surface2);
+    border: 1px solid var(--va-border);
+    display: grid;
+    place-items: center;
+    color: var(--va-muted);
+}
+
+.va-empty__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--va-muted2);
+    margin: 0;
+}
+
+.va-empty__sub {
+    font-size: 13px;
+    color: var(--va-muted);
+    margin: 0;
+    max-width: 340px;
+    line-height: 1.5;
+}
+
+/* ─── Notice / alert ─────────────────────────────────────────────────────── */
+.va-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: var(--va-radius);
+    font-size: 13px;
+    margin-bottom: 24px;
+    line-height: 1.5;
+    animation: va-fadein 0.25s ease;
+}
+
+@keyframes va-fadein {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.va-notice--success { background: rgba(34, 197, 94, 0.1);  border: 1px solid rgba(34, 197, 94, 0.25);  color: #4ade80; }
+.va-notice--error   { background: rgba(220, 38, 38, 0.1);  border: 1px solid rgba(220, 38, 38, 0.25);  color: #f87171; }
+.va-notice--info    { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25); color: #60a5fa; }
+.va-notice--warning { background: rgba(234, 179, 8, 0.1);  border: 1px solid rgba(234, 179, 8, 0.25);  color: #facc15; }
+
+/* ─── 2-col layout ───────────────────────────────────────────────────────── */
+.va-layout-2col {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+}
+
+.va-layout-2col__main {}
+.va-layout-2col__sidebar {}
+
+/* ─── Progress bar ───────────────────────────────────────────────────────── */
+.va-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.va-progress__bar {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--va-red);
+    transition: width 0.3s ease;
+}
+
+.va-progress__bar--green { background: var(--va-green); }
+.va-progress__bar--blue  { background: var(--va-blue); }
+
+/* ─── Thumbnail fallback ─────────────────────────────────────────────────── */
+.va-thumb-fallback {
+    width: 52px;
+    height: 29px;
+    background: var(--va-surface2);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    color: var(--va-muted);
+    flex-shrink: 0;
+    font-size: 10px;
+}
+
+/* ─── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+    .va-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .va-form-grid,
+    .va-form-grid--3 {
+        grid-template-columns: 1fr;
+    }
+
+    .va-layout-2col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .va-stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .va-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ─── Overrides específicos para o admin WP dentro das páginas Vinspe ──── */
+
+/* Remove fundo cinza do footer do WP */
+.vinspe-admin-page #wpfooter {
+    background: var(--va-bg);
+    border-top-color: var(--va-border);
+    color: var(--va-muted);
+}
+
+.vinspe-admin-page #wpfooter a {
+    color: var(--va-muted);
+}
+
+/* Garantir que o layout 2 colunas respeite o wrap */
+.vinspe-admin-page .va-layout-2col {
+    width: 100%;
+}
+
+/* Inputs WP padrão dentro das páginas Vinspe — override */
+.vinspe-admin-page input[type="text"],
+.vinspe-admin-page input[type="url"],
+.vinspe-admin-page input[type="number"],
+.vinspe-admin-page input[type="email"],
+.vinspe-admin-page input[type="password"],
+.vinspe-admin-page input[type="search"],
+.vinspe-admin-page select,
+.vinspe-admin-page textarea {
+    background: var(--va-surface2) !important;
+    border: 1px solid var(--va-border2) !important;
+    border-radius: 8px !important;
+    color: var(--va-text) !important;
+    font-size: 14px !important;
+    padding: 9px 14px !important;
+    font-family: var(--va-font) !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.vinspe-admin-page input[type="text"]:focus,
+.vinspe-admin-page input[type="url"]:focus,
+.vinspe-admin-page input[type="number"]:focus,
+.vinspe-admin-page input[type="email"]:focus,
+.vinspe-admin-page select:focus,
+.vinspe-admin-page textarea:focus {
+    border-color: var(--va-red) !important;
+    box-shadow: 0 0 0 3px rgba(188, 31, 46, 0.15) !important;
+    outline: none !important;
+    background: var(--va-surface2) !important;
+    color: var(--va-text) !important;
+}
+
+.vinspe-admin-page input::placeholder,
+.vinspe-admin-page textarea::placeholder {
+    color: rgba(240, 237, 232, 0.25) !important;
+}
+
+/* select option */
+.vinspe-admin-page select option {
+    background: #1a1a20 !important;
+    color: #f0ede8 !important;
+}
+
+/* Submit button override */
+.vinspe-admin-page input[type="submit"].button-primary,
+.vinspe-admin-page button[type="submit"].button-primary {
+    background: var(--va-red) !important;
+    border-color: var(--va-red) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(188, 31, 46, 0.35) !important;
+    text-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    padding: 8px 20px !important;
+    height: auto !important;
+}
+
+/* WP notices dentro das páginas */
+.vinspe-admin-page .notice,
+.vinspe-admin-page div.updated,
+.vinspe-admin-page div.error {
+    background: var(--va-surface2) !important;
+    border-left-color: var(--va-red) !important;
+    color: var(--va-text) !important;
+    box-shadow: none !important;
+}
+
+.vinspe-admin-page .notice-success { border-left-color: var(--va-green) !important; }
+.vinspe-admin-page .notice-error   { border-left-color: #f87171 !important; }
+.vinspe-admin-page .notice-warning { border-left-color: var(--va-yellow) !important; }
+.vinspe-admin-page .notice-info    { border-left-color: var(--va-blue) !important; }
+.vinspe-admin-page .notice p,
+.vinspe-admin-page div.updated p,
+.vinspe-admin-page div.error p {
+    color: var(--va-text) !important;
+}
+
+/* Remove .wp-list-table dentro das páginas Vinspe (não usamos) */
+.vinspe-admin-page .wp-list-table {
+    background: transparent;
+    border: none;
+}
+
+/* Breadcrumb / subtítulo */
+.vinspe-admin-page .page-title-action {
+    background: var(--va-surface2) !important;
+    border-color: var(--va-border2) !important;
+    color: var(--va-text) !important;
+    border-radius: 8px !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+
+/* Links gerais */
+.vinspe-admin-page a {
+    color: var(--va-muted2);
+}
+
+.vinspe-admin-page a:hover {
+    color: var(--va-text);
+}

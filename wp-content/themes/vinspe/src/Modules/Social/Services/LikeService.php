@@ -106,7 +106,7 @@ class LikeService
 
         $this->wpdb->query(
             $this->wpdb->prepare(
-                'UPDATE `%i` SET like_count = like_count + 1 WHERE id = %d',
+                'UPDATE %i SET like_count = like_count + 1 WHERE id = %d',
                 $this->wpdb->prefix . $table,
                 $objectId,
             )
@@ -131,7 +131,7 @@ class LikeService
 
         $this->wpdb->query(
             $this->wpdb->prepare(
-                'UPDATE `%i` SET like_count = GREATEST(like_count - 1, 0) WHERE id = %d',
+                'UPDATE %i SET like_count = GREATEST(like_count - 1, 0) WHERE id = %d',
                 $this->wpdb->prefix . $table,
                 $objectId,
             )

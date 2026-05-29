@@ -36,20 +36,26 @@ async function toggleFavorite(btn) {
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
     try {
-        if (isFav) {
-            await apiDelete(`/favorites/${mvId}`);
-        } else {
-            await apiPost('/favorites', { music_video_id: parseInt(mvId, 10) });
-        }
+        const result = isFav
+            ? await apiDelete(`/favorites/${mvId}`)
+            : await apiPost('/favorites', { music_video_id: parseInt(mvId, 10) });
         const newState = !isFav;
         btn.setAttribute('aria-pressed', newState ? 'true' : 'false');
         btn.setAttribute('aria-label', newState
             ? (window.vinspei18n?.removeFromFavorites ?? 'Remover dos favoritos')
             : (window.vinspei18n?.addToFavorites ?? 'Adicionar aos favoritos'));
         btn.classList.toggle('is-active', newState);
-        dispatch('vinspe:favorite:changed', { mvId, isFavorite: newState });
+        dispatch('vinspe:favorite:changed', {
+            mvId,
+            isFavorite: newState,
+            favoriteCount: result.data?.favorite_count,
+        });
     } catch (err) {
-        console.error('[Social] Favorite toggle failed:', err);
+        if (err.status === 401) {
+            dispatch('vinspe:toast', { message: window.vinspeLang === 'en' ? 'Sign in to favorite.' : 'Faça login para favoritar.', type: 'info' });
+        } else {
+            console.error('[Social] Favorite toggle failed:', err);
+        }
     } finally {
         btn.disabled = false;
         btn.removeAttribute('aria-busy');
@@ -245,11 +251,16 @@ export function initActionButtons() {
     });
 
     document.addEventListener('vinspe:favorite:changed', (/** @type {CustomEvent} */ e) => {
-        const { mvId, isFavorite } = e.detail ?? {};
+        const { mvId, isFavorite, favoriteCount } = e.detail ?? {};
         if (!mvId) return;
         document.querySelectorAll(`.btn-favorite[data-mv-id="${mvId}"]`).forEach((btn) => {
             btn.setAttribute('aria-pressed', isFavorite ? 'true' : 'false');
             btn.classList.toggle('is-active', isFavorite);
         });
+        if (Number.isFinite(Number(favoriteCount))) {
+            document.querySelectorAll(`[data-favorite-count="${mvId}"]`).forEach((el) => {
+                el.textContent = new Intl.NumberFormat().format(Number(favoriteCount));
+            });
+        }
     });
 }

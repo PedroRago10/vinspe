@@ -12,7 +12,6 @@ namespace Vinspe\Modules\Reviews\Models;
 final class SubRatings
 {
     public function __construct(
-        public readonly ?float $direction,
         public readonly ?float $photography,
         public readonly ?float $music,
         public readonly ?float $editing,
@@ -22,7 +21,7 @@ final class SubRatings
     /**
      * Cria uma instância a partir de uma linha do banco de dados.
      *
-     * Espera as chaves: rating_direction, rating_photography, rating_music,
+     * Espera as chaves: rating_photography, rating_music,
      * rating_editing, rating_creativity (todas nullable).
      *
      * @param array<string, mixed> $row
@@ -30,7 +29,6 @@ final class SubRatings
     public static function fromRow(array $row): self
     {
         return new self(
-            direction:   isset($row['rating_direction'])   ? (float) $row['rating_direction']   : null,
             photography: isset($row['rating_photography']) ? (float) $row['rating_photography'] : null,
             music:       isset($row['rating_music'])       ? (float) $row['rating_music']       : null,
             editing:     isset($row['rating_editing'])     ? (float) $row['rating_editing']     : null,
@@ -43,8 +41,7 @@ final class SubRatings
      */
     public function isEmpty(): bool
     {
-        return $this->direction === null
-            && $this->photography === null
+        return $this->photography === null
             && $this->music === null
             && $this->editing === null
             && $this->creativity === null;
@@ -59,7 +56,6 @@ final class SubRatings
     public function toArray(): array
     {
         return [
-            'direction'   => $this->direction,
             'photography' => $this->photography,
             'music'       => $this->music,
             'editing'     => $this->editing,

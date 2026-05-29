@@ -1,0 +1,2 @@
+$theme = "c:\Users\pedro\Documents\freela\vinspe\wp-content\themes\vinspe"
+docker run --rm -v "${theme}:/theme" -w /theme node:22-bookworm sh -lc "rm -rf /tmp/theme && mkdir -p /tmp/theme/assets && cp package.json package-lock.json vite.config.js /tmp/theme/ && cp -R assets/src /tmp/theme/assets/src && cd /tmp/theme && npm ci --include=optional >/dev/null 2>&1 && npm run build && rm -rf /theme/assets/dist && cp -R /tmp/theme/assets/dist /theme/assets/dist && echo BUILD_OK"

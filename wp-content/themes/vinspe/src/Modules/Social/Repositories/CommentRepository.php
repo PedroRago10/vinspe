@@ -48,6 +48,33 @@ class CommentRepository
         return $row ?: null;
     }
 
+    public function findByIdWithAuthor(int $id): ?object
+    {
+        $table = $this->table();
+        $users = $this->wpdb->prefix . 'users';
+        $usermeta = $this->wpdb->prefix . 'usermeta';
+
+        $row = $this->wpdb->get_row(
+            $this->wpdb->prepare(
+                "SELECT c.*,
+                    u.display_name AS author_name,
+                    u.user_login AS author_slug,
+                    avatar.meta_value AS author_avatar_url
+                 FROM %i c
+                 INNER JOIN %i u ON u.ID = c.user_id
+                 LEFT JOIN %i avatar ON avatar.user_id = u.ID AND avatar.meta_key = 'vinspe_avatar_url'
+                 WHERE c.id = %d
+                 LIMIT 1",
+                $table,
+                $users,
+                $usermeta,
+                $id,
+            )
+        );
+
+        return $row ?: null;
+    }
+
     /**
      * Return a paginated list of published comments for a given object.
      *
@@ -132,7 +159,7 @@ class CommentRepository
                 'created_at'   => current_time('mysql', true),
                 'updated_at'   => current_time('mysql', true),
             ],
-            ['%d', '%s', '%d', $parentId !== null ? '%d' : 'NULL', '%s', '%s', '%s', '%s'],
+            ['%d', '%s', '%d', '%d', '%s', '%s', '%s', '%s'],
         );
 
         if ($result === false) {
@@ -140,6 +167,47 @@ class CommentRepository
         }
 
         return (int) $this->wpdb->insert_id;
+    }
+
+    public function findRecentDuplicate(
+        int $userId,
+        string $objectType,
+        int $objectId,
+        string $text,
+        ?int $parentId = null,
+        int $seconds = 15,
+    ): ?object {
+        $parentSql = $parentId !== null ? 'parent_id = %d' : 'parent_id IS NULL';
+        $params = [
+            $this->table(),
+            $userId,
+            $objectType,
+            $objectId,
+        ];
+
+        if ($parentId !== null) {
+            $params[] = $parentId;
+        }
+
+        $params[] = $text;
+        $params[] = $seconds;
+
+        $row = $this->wpdb->get_row(
+            $this->wpdb->prepare(
+                "SELECT * FROM %i
+                 WHERE user_id = %d
+                   AND object_type = %s
+                   AND object_id = %d
+                   AND {$parentSql}
+                   AND comment_text = %s
+                   AND created_at >= (UTC_TIMESTAMP() - INTERVAL %d SECOND)
+                 ORDER BY id DESC
+                 LIMIT 1",
+                ...$params,
+            )
+        );
+
+        return $row ?: null;
     }
 
     /**
@@ -158,6 +226,22 @@ class CommentRepository
                 $status,
                 $id,
             )
+        );
+
+        return $result !== false;
+    }
+
+    /**
+     * Update the text of a comment (owned edit).
+     */
+    public function updateText(int $id, string $text): bool
+    {
+        $result = $this->wpdb->update(
+            $this->table(),
+            ['comment_text' => $text, 'updated_at' => current_time('mysql', true)],
+            ['id' => $id],
+            ['%s', '%s'],
+            ['%d'],
         );
 
         return $result !== false;
