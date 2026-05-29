@@ -36,11 +36,25 @@
     background: var(--va-bg) !important;
     color: var(--va-text);
 }
+#wpcontent {
+    background-color: #0f0f11;
+}
+.vinspe-admin-page #wpcontent {
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+}
+#wpfooter {
+    display: none;
+}
+
+.vinspe-admin-page #wpbody-content {
+    padding: 0 !important;
+}
 
 .vinspe-admin-page .wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 24px 80px;
+    max-width: 100%;
+    margin: 0;
+    padding: 24px 32px 60px;
     color: var(--va-text);
     font-family: var(--va-font);
 }
@@ -881,4 +895,370 @@
 
 .vinspe-admin-page a:hover {
     color: var(--va-text);
+}
+
+/* ─── Importador IMVDb — override de layout ──────────────────────────────── */
+/* A página do importador usa HTML inline do controller, não templates .va-* */
+/* Aplicamos o design system via seletores genéricos do WP */
+
+.vinspe-admin-page .wrap h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+}
+
+.vinspe-admin-page .wrap h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 28px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--va-border);
+}
+
+.vinspe-admin-page .wrap hr {
+    border-color: var(--va-border);
+    margin: 24px 0;
+}
+
+/* form-table do WP — estiliza como nosso design */
+.vinspe-admin-page .form-table {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 700px;
+}
+
+.vinspe-admin-page .form-table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--va-muted2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 14px 16px 14px 0;
+    vertical-align: middle;
+    width: 180px;
+}
+
+.vinspe-admin-page .form-table td {
+    padding: 10px 0;
+}
+
+.vinspe-admin-page .form-table td .description,
+.vinspe-admin-page .form-table td p.description {
+    font-size: 12px;
+    color: var(--va-muted);
+    margin-top: 5px;
+}
+
+/* widefat striped table — status do job */
+.vinspe-admin-page table.widefat {
+    background: var(--va-surface) !important;
+    border: 1px solid var(--va-border) !important;
+    border-radius: var(--va-radius) !important;
+    overflow: hidden;
+}
+
+.vinspe-admin-page table.widefat th,
+.vinspe-admin-page table.widefat td {
+    padding: 10px 16px !important;
+    border-bottom: 1px solid var(--va-border) !important;
+    color: var(--va-text) !important;
+    font-size: 13px !important;
+}
+
+.vinspe-admin-page table.widefat th {
+    font-weight: 600 !important;
+    color: var(--va-muted2) !important;
+    background: rgba(255, 255, 255, 0.02) !important;
+    width: 160px;
+}
+
+.vinspe-admin-page table.widefat tr:last-child th,
+.vinspe-admin-page table.widefat tr:last-child td {
+    border-bottom: none !important;
+}
+
+.vinspe-admin-page table.widefat.striped > tbody > tr:nth-child(odd) {
+    background: rgba(255, 255, 255, 0.015) !important;
+}
+
+/* Notice de status (Concluído, Em execução, etc.) */
+.vinspe-admin-page .notice {
+    border-radius: var(--va-radius) !important;
+    padding: 10px 16px !important;
+    max-width: 600px;
+}
+
+/* Botão de importação */
+.vinspe-admin-page .button-primary {
+    background: var(--va-red) !important;
+    border-color: var(--va-red) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(188, 31, 46, 0.35) !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+    padding: 6px 18px !important;
+    height: auto !important;
+    line-height: 1.6 !important;
+}
+
+.vinspe-admin-page .button-primary:hover {
+    background: var(--va-red-dark) !important;
+    border-color: var(--va-red-dark) !important;
+    box-shadow: 0 4px 12px rgba(188, 31, 46, 0.45) !important;
+}
+
+.vinspe-admin-page .button {
+    background: var(--va-surface2) !important;
+    border-color: var(--va-border2) !important;
+    color: var(--va-text) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+}
+
+.vinspe-admin-page .button:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+}
+
+/* Spinner do WP */
+.vinspe-admin-page .spinner {
+    filter: brightness(2);
+}
+
+/* Badge de status inline */
+.vinspe-admin-page .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.vinspe-admin-page .badge--completed { background: rgba(34, 197, 94, 0.12); color: #4ade80; }
+.vinspe-admin-page .badge--running   { background: rgba(234, 179, 8, 0.12); color: #facc15; }
+.vinspe-admin-page .badge--failed    { background: rgba(220, 38, 38, 0.12); color: #f87171; }
+.vinspe-admin-page .badge--queued    { background: rgba(59, 130, 246, 0.12); color: #60a5fa; }
+
+/* Labels e textos genéricos */
+.vinspe-admin-page label {
+    color: var(--va-muted2);
+    font-size: 13px;
+}
+
+.vinspe-admin-page p {
+    color: var(--va-muted2);
+}
+
+.vinspe-admin-page strong {
+    color: var(--va-text);
+}
+
+/* ─── Vinspe Ads pages — fix layout e visual ─────────────────────────────── */
+
+/* Tabela de campanhas e peças: contém overflow */
+.vinspe-admin-page .wp-list-table.widefat {
+    background: var(--va-surface) !important;
+    border: 1px solid var(--va-border) !important;
+    border-radius: var(--va-radius-lg) !important;
+    overflow: hidden !important;
+    table-layout: auto !important;
+    width: 100% !important;
+}
+
+.vinspe-admin-page .wp-list-table.widefat thead th,
+.vinspe-admin-page .wp-list-table.widefat thead td {
+    padding: 12px 14px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--va-muted) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    border-bottom: 1px solid var(--va-border) !important;
+    background: rgba(255, 255, 255, 0.02) !important;
+    white-space: nowrap !important;
+}
+
+.vinspe-admin-page .wp-list-table.widefat tbody td {
+    padding: 12px 14px !important;
+    font-size: 13px !important;
+    color: var(--va-text) !important;
+    border-bottom: 1px solid var(--va-border) !important;
+    vertical-align: middle !important;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vinspe-admin-page .wp-list-table.widefat tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.vinspe-admin-page .wp-list-table.widefat tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Row actions (Editar | Ver peças | Excluir) */
+.vinspe-admin-page .row-actions {
+    color: var(--va-muted) !important;
+    font-size: 12px !important;
+    padding-top: 4px !important;
+}
+
+.vinspe-admin-page .row-actions a {
+    color: var(--va-muted2) !important;
+}
+
+.vinspe-admin-page .row-actions a:hover {
+    color: var(--va-red) !important;
+}
+
+.vinspe-admin-page .button-link-delete {
+    color: #f87171 !important;
+    background: none !important;
+    border: none !important;
+    cursor: pointer !important;
+    font-size: 12px !important;
+    padding: 0 !important;
+}
+
+.vinspe-admin-page .button-link-delete:hover {
+    color: #fca5a5 !important;
+}
+
+/* Botões .button e .button-small dentro das tabelas */
+.vinspe-admin-page .wp-list-table .button.button-small,
+.vinspe-admin-page .wp-list-table .button-small {
+    background: var(--va-surface2) !important;
+    border: 1px solid var(--va-border2) !important;
+    color: var(--va-muted2) !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    padding: 3px 10px !important;
+    height: auto !important;
+    line-height: 1.6 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+.vinspe-admin-page .wp-list-table .button.button-small:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--va-text) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+.camping-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* page-title-action (+ Nova campanha, + Nova peça, ← Campanhas) */
+.vinspe-admin-page .page-title-action {
+    background: var(--va-surface2) !important;
+    border: 1px solid var(--va-border2) !important;
+    color: var(--va-text) !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    vertical-align: middle !important;
+}
+
+.vinspe-admin-page .page-title-action:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+}
+
+/* wp-heading-inline */
+.vinspe-admin-page .wp-heading-inline {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+/* hr.wp-header-end */
+.vinspe-admin-page hr.wp-header-end {
+    border-color: var(--va-border) !important;
+    margin: 16px 0 20px !important;
+}
+
+/* Inline styles que o template usa — override */
+.vinspe-admin-page [style*="background:#f6f7f7"] {
+    background: var(--va-surface2) !important;
+    border-color: var(--va-border) !important;
+    color: var(--va-text) !important;
+    border-radius: var(--va-radius) !important;
+}
+
+.vinspe-admin-page [style*="color:#888"] {
+    color: var(--va-muted) !important;
+}
+
+/* button-hero */
+.vinspe-admin-page .button-hero {
+    background: var(--va-red) !important;
+    border-color: var(--va-red) !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+    box-shadow: 0 2px 8px rgba(188, 31, 46, 0.35) !important;
+    text-shadow: none !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    padding: 10px 28px !important;
+    height: auto !important;
+    line-height: 1.5 !important;
+}
+
+.vinspe-admin-page .button-hero:hover {
+    background: var(--va-red-dark) !important;
+    border-color: var(--va-red-dark) !important;
+}
+
+/* Prevent horizontal scroll on the wrap */
+.vinspe-admin-page .wrap {
+    overflow-x: hidden;
+}
+
+/* Tabela: coluna de ações não quebra */
+.vinspe-admin-page .wp-list-table td:last-child {
+    white-space: nowrap;
+}
+
+/* Status badges inline */
+.vinspe-admin-page .wp-list-table [style*="border-radius:3px"] {
+    border-radius: 20px !important;
+    padding: 3px 10px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+}
+
+/* Empty state centralizado */
+.vinspe-admin-page [style*="text-align:center"][style*="color:#888"] {
+    color: var(--va-muted) !important;
+}
+
+/* Form table dentro de Ads */
+.vinspe-admin-page .form-table .large-text,
+.vinspe-admin-page .form-table .regular-text {
+    max-width: 100% !important;
+    width: 100% !important;
+}
+
+.vinspe-admin-page .form-table .small-text {
+    width: 100px !important;
 }

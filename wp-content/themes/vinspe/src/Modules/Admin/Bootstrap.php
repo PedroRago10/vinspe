@@ -213,7 +213,13 @@ final class Bootstrap
         remove_menu_page('index.php');         // WP Dashboard (substituído pelo nosso)
         remove_menu_page('edit.php');          // Posts
         remove_menu_page('edit-comments.php'); // Comments
+        remove_menu_page('upload.php');        // Media
+        remove_menu_page('edit.php?post_type=page'); // Pages
         remove_menu_page('edit.php?post_type=music_video');
+        // Remove CPTs de entidades do sidebar — gerenciados dentro de Catálogo
+        remove_menu_page('edit.php?post_type=mv_artist');
+        remove_menu_page('edit.php?post_type=mv_director');
+        remove_menu_page('edit.php?post_type=mv_studio');
 
         // ── Handler do form de adição manual ─────────────────────────────
         add_action('admin_post_vinspe_add_video', [$this, 'handleAddVideo']);
@@ -265,17 +271,14 @@ final class Bootstrap
             callback:    [$this, 'renderAddVideo'],
         );
 
-        // Artistas, Diretores e Produtoras — link para o CPT nativo do WP
-        // (edit.php?post_type=X). O WP cria submenus de CPT automaticamente,
-        // mas como removemos o menu do CPT music_video acima, precisamos adicionar
-        // as entidades manualmente como links de submenu.
+        // Artistas, Diretores e Produtoras — páginas customizadas Vinspe
         add_submenu_page(
             parent_slug: 'vinspe-catalog',
             page_title:  'Artistas',
             menu_title:  'Artistas',
             capability:  self::CAP,
-            menu_slug:   'edit.php?post_type=artist',
-            callback:    null,
+            menu_slug:   'vinspe-artists',
+            callback:    [$this, 'renderEntities'],
         );
 
         add_submenu_page(
@@ -283,8 +286,8 @@ final class Bootstrap
             page_title:  'Diretores',
             menu_title:  'Diretores',
             capability:  self::CAP,
-            menu_slug:   'edit.php?post_type=director',
-            callback:    null,
+            menu_slug:   'vinspe-directors',
+            callback:    [$this, 'renderEntities'],
         );
 
         add_submenu_page(
@@ -292,8 +295,8 @@ final class Bootstrap
             page_title:  'Produtoras',
             menu_title:  'Produtoras',
             capability:  self::CAP,
-            menu_slug:   'edit.php?post_type=studio',
-            callback:    null,
+            menu_slug:   'vinspe-studios',
+            callback:    [$this, 'renderEntities'],
         );
 
         // ── 3. Comunidade — posição 6 ─────────────────────────────────────
@@ -325,14 +328,14 @@ final class Bootstrap
             callback:    [$this, 'renderContributions'],
         );
 
-        // Usuários — link para o WP nativo
+        // Usuários — página customizada Vinspe
         add_submenu_page(
             parent_slug: 'vinspe-community',
             page_title:  'Usuários',
             menu_title:  'Usuários',
             capability:  self::CAP,
-            menu_slug:   'users.php',
-            callback:    null,
+            menu_slug:   'vinspe-users',
+            callback:    [$this, 'renderUsers'],
         );
 
         // ── 4. Ferramentas Vinspe — posição 8 ────────────────────────────
@@ -385,11 +388,14 @@ final class Bootstrap
             'toplevel_page_vinspe-community',
             'toplevel_page_vinspe-tools',
             'toplevel_page_vinspe-ads',
+            'tools_page_mvp-importer',
         ], true)
         || str_starts_with($hook, 'vinspe-catalog_page')
         || str_starts_with($hook, 'vinspe-community_page')
         || str_starts_with($hook, 'vinspe-tools_page')
-        || str_starts_with($hook, 'vinspe-ads_page');
+        || str_starts_with($hook, 'vinspe-ads_page')
+        || str_starts_with($hook, 'catalogo_page')  // WP pode gerar esse slug traduzido
+        || str_starts_with($hook, 'comunidade_page');
 
         if (!$isVinspePage) {
             return;
@@ -412,7 +418,9 @@ final class Bootstrap
             || str_starts_with($screen->id, 'vinspe-catalog_page')
             || str_starts_with($screen->id, 'vinspe-community_page')
             || str_starts_with($screen->id, 'vinspe-tools_page')
-            || str_starts_with($screen->id, 'vinspe-ads_page');
+            || str_starts_with($screen->id, 'vinspe-ads_page')
+            || str_starts_with($screen->id, 'toplevel_page_vinspe-ads')
+            || $screen->id === 'tools_page_mvp-importer';
 
         if ($isVinspe) {
             $classes .= ' vinspe-admin-page';
@@ -673,6 +681,261 @@ final class Bootstrap
         $reviews = $reviews ?: [];
 
         include get_template_directory() . '/templates/admin/reviews.php';
+    }
+
+    public function renderUsers(): void
+    {
+        if (!current_user_can(self::CAP)) wp_die('Acesso negado', 403);
+
+        global $wpdb;
+        $p = $wpdb->prefix;
+
+        $action = sanitize_key($_GET['action'] ?? '');
+        $userId = (int) ($_GET['user_id'] ?? 0);
+
+        // ── Ação: Deletar usuário ──
+        if ($action === 'delete' && $userId > 0 && check_admin_referer('vinspe_user_action')) {
+            if ($userId !== get_current_user_id()) {
+                require_once ABSPATH . 'wp-admin/includes/user.php';
+                wp_delete_user($userId);
+            }
+            wp_redirect(add_query_arg(['page' => 'vinspe-users', 'deleted' => '1'], admin_url('admin.php')));
+            exit;
+        }
+
+        // ── Ação: Alterar role ──
+        if ($action === 'change_role' && $userId > 0 && check_admin_referer('vinspe_user_action')) {
+            $newRole = sanitize_key($_GET['role'] ?? '');
+            if (in_array($newRole, ['subscriber', 'author', 'editor', 'administrator'], true) && $userId !== get_current_user_id()) {
+                $user = new \WP_User($userId);
+                $user->set_role($newRole);
+            }
+            wp_redirect(add_query_arg(['page' => 'vinspe-users'], admin_url('admin.php')));
+            exit;
+        }
+
+        // ── Ação: Criar usuário ──
+        if ($action === 'create' && isset($_POST['user_email']) && check_admin_referer('vinspe_user_create')) {
+            $email    = sanitize_email($_POST['user_email'] ?? '');
+            $name     = sanitize_text_field($_POST['display_name'] ?? '');
+            $role     = in_array($_POST['role'] ?? '', ['subscriber', 'author', 'editor', 'administrator'], true)
+                ? sanitize_key($_POST['role']) : 'subscriber';
+            $password = $_POST['password'] ?? '';
+
+            if ($email !== '' && !email_exists($email)) {
+                $username = sanitize_user(strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $name ?: explode('@', $email)[0])));
+                $base = $username;
+                $i = 1;
+                while (username_exists($username)) { $username = $base . $i++; }
+
+                $uid = wp_create_user($username, $password ?: wp_generate_password(12), $email);
+                if (!is_wp_error($uid)) {
+                    wp_update_user(['ID' => $uid, 'display_name' => $name ?: $username]);
+                    $u = new \WP_User($uid);
+                    $u->set_role($role);
+                }
+            }
+            wp_redirect(add_query_arg(['page' => 'vinspe-users', 'created' => '1'], admin_url('admin.php')));
+            exit;
+        }
+
+        // ── Ação: Editar usuário (salvar) ──
+        if ($action === 'save_edit' && $userId > 0 && check_admin_referer('vinspe_user_edit')) {
+            $name  = sanitize_text_field($_POST['display_name'] ?? '');
+            $email = sanitize_email($_POST['user_email'] ?? '');
+            $role  = in_array($_POST['role'] ?? '', ['subscriber', 'author', 'editor', 'administrator'], true)
+                ? sanitize_key($_POST['role']) : null;
+
+            $data = ['ID' => $userId];
+            if ($name !== '')  $data['display_name'] = $name;
+            if ($email !== '') $data['user_email']   = $email;
+            wp_update_user($data);
+
+            if ($role !== null && $userId !== get_current_user_id()) {
+                $u = new \WP_User($userId);
+                $u->set_role($role);
+            }
+
+            // Senha
+            $newPwd = $_POST['new_password'] ?? '';
+            if ($newPwd !== '') {
+                wp_set_password($newPwd, $userId);
+            }
+
+            wp_redirect(add_query_arg(['page' => 'vinspe-users', 'updated' => '1'], admin_url('admin.php')));
+            exit;
+        }
+
+        // ── Página: Editar usuário (form) ──
+        if ($action === 'edit' && $userId > 0) {
+            $editUser = get_user_by('id', $userId);
+            if (!$editUser) wp_die('Usuário não encontrado', 404);
+
+            $reviewCount = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}mv_reviews WHERE user_id = %d AND status = 'published'", $userId));
+            $listCount = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$p}mv_playlists WHERE user_id = %d", $userId));
+            $avatarUrl = (string) get_user_meta($userId, 'vinspe_avatar_url', true);
+
+            include get_template_directory() . '/templates/admin/user-edit.php';
+            return;
+        }
+
+        // ── Página: Adicionar usuário (form) ──
+        if ($action === 'new') {
+            include get_template_directory() . '/templates/admin/user-new.php';
+            return;
+        }
+
+        // ── Listagem ──
+        $search    = sanitize_text_field($_GET['s'] ?? '');
+        $roleFilter = sanitize_key($_GET['role'] ?? '');
+        $page      = max(1, (int) ($_GET['paged'] ?? 1));
+        $perPage   = 25;
+        $offset    = ($page - 1) * $perPage;
+
+        $args = [
+            'number'  => $perPage,
+            'offset'  => $offset,
+            'orderby' => 'registered',
+            'order'   => 'DESC',
+        ];
+
+        if ($search !== '') $args['search'] = '*' . $search . '*';
+        if ($roleFilter !== '') $args['role'] = $roleFilter;
+
+        $userQuery = new \WP_User_Query($args);
+        $users     = $userQuery->get_results();
+        $total     = (int) $userQuery->get_total();
+        $pages     = (int) ceil($total / $perPage);
+
+        // Contagem de reviews por usuário
+        $reviewCounts = [];
+        if (!empty($users)) {
+            $uids = array_map(fn($u) => (int) $u->ID, $users);
+            $ph   = implode(',', array_fill(0, count($uids), '%d'));
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT user_id, COUNT(*) AS cnt FROM {$p}mv_reviews WHERE user_id IN ({$ph}) AND status='published' GROUP BY user_id",
+                ...$uids
+            )) ?: [];
+            foreach ($rows as $r) $reviewCounts[(int) $r->user_id] = (int) $r->cnt;
+        }
+
+        // Contagem por role
+        $roleCounts = [];
+        foreach (['administrator', 'editor', 'author', 'subscriber'] as $r) {
+            $rq = new \WP_User_Query(['role' => $r, 'count_total' => true, 'number' => 0]);
+            $roleCounts[$r] = (int) $rq->get_total();
+        }
+        $roleCounts['all'] = array_sum($roleCounts);
+
+        $deleted = !empty($_GET['deleted']);
+        $created = !empty($_GET['created']);
+        $updated = !empty($_GET['updated']);
+
+        include get_template_directory() . '/templates/admin/users.php';
+    }
+
+    public function renderEntities(): void
+    {
+        if (!current_user_can(self::CAP)) wp_die('Acesso negado', 403);
+
+        global $wpdb;
+
+        // Detecta qual tipo de entidade baseado no slug da página
+        $pageSlug = sanitize_key($_GET['page'] ?? '');
+        $config   = match ($pageSlug) {
+            'vinspe-artists'   => ['post_type' => 'mv_artist',   'label' => 'Artistas',   'singular' => 'Artista',   'icon' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 'url_prefix' => '/artista/'],
+            'vinspe-directors' => ['post_type' => 'mv_director', 'label' => 'Diretores',  'singular' => 'Diretor',   'icon' => '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>', 'url_prefix' => '/diretor/'],
+            'vinspe-studios'   => ['post_type' => 'mv_studio',   'label' => 'Produtoras', 'singular' => 'Produtora', 'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>', 'url_prefix' => '/produtora/'],
+            default => null,
+        };
+
+        if ($config === null) wp_die('Tipo inválido', 400);
+
+        $postType  = $config['post_type'];
+        $label     = $config['label'];
+        $singular  = $config['singular'];
+        $icon      = $config['icon'];
+        $urlPrefix = $config['url_prefix'];
+
+        // ── Ações ──
+        $action = sanitize_key($_GET['action'] ?? '');
+        $id     = (int) ($_GET['id'] ?? 0);
+
+        // Deletar
+        if ($action === 'delete' && $id > 0 && check_admin_referer('vinspe_entity_action')) {
+            wp_delete_post($id, true);
+            wp_redirect(remove_query_arg(['action', 'id', '_wpnonce']));
+            exit;
+        }
+
+        // Criar novo
+        if ($action === 'create' && isset($_POST['entity_name']) && check_admin_referer('vinspe_entity_create')) {
+            $name = sanitize_text_field($_POST['entity_name']);
+            if ($name !== '') {
+                wp_insert_post([
+                    'post_type'   => $postType,
+                    'post_title'  => $name,
+                    'post_status' => 'publish',
+                    'post_author' => get_current_user_id(),
+                ]);
+            }
+            wp_redirect(add_query_arg(['page' => $pageSlug, 'created' => '1'], admin_url('admin.php')));
+            exit;
+        }
+
+        // ── Query ──
+        $search  = sanitize_text_field($_GET['s'] ?? '');
+        $page    = max(1, (int) ($_GET['paged'] ?? 1));
+        $perPage = 30;
+
+        $args = [
+            'post_type'      => $postType,
+            'posts_per_page' => $perPage,
+            'paged'          => $page,
+            'orderby'        => 'title',
+            'order'          => 'ASC',
+            'post_status'    => 'publish',
+        ];
+
+        if ($search !== '') {
+            $args['s'] = $search;
+        }
+
+        $query    = new \WP_Query($args);
+        $entities = $query->posts;
+        $total    = (int) $query->found_posts;
+        $pages    = (int) $query->max_num_pages;
+
+        // Contagem de videoclipes por entidade
+        $p = $wpdb->prefix;
+        $entityType = match ($postType) {
+            'mv_artist'   => 'artist',
+            'mv_director' => 'director',
+            'mv_studio'   => 'studio',
+            default       => 'artist',
+        };
+
+        $videoCounts = [];
+        if (!empty($entities)) {
+            $entityIds = array_map(fn($e) => (int) $e->ID, $entities);
+            $ph = implode(',', array_fill(0, count($entityIds), '%d'));
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT entity_post_id, COUNT(*) AS cnt
+                 FROM {$p}mv_relationships
+                 WHERE entity_post_id IN ({$ph}) AND entity_type = %s
+                 GROUP BY entity_post_id",
+                ...[...$entityIds, $entityType]
+            )) ?: [];
+            foreach ($rows as $r) {
+                $videoCounts[(int) $r->entity_post_id] = (int) $r->cnt;
+            }
+        }
+
+        $created = !empty($_GET['created']);
+
+        include get_template_directory() . '/templates/admin/entities.php';
     }
 
     public function renderSettings(): void

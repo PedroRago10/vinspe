@@ -5,11 +5,13 @@ $saved   = !empty($_GET['saved']);
 $deleted = !empty($_GET['deleted']);
 ?>
 <div class="wrap">
+    <div class='camping-header'>
     <h1 class="wp-heading-inline">
         <span class="dashicons dashicons-megaphone" style="font-size:28px;margin-right:6px;"></span>
         Vinspe Ads — Campanhas
     </h1>
     <a href="<?php echo esc_url(add_query_arg(['page'=>'vinspe-ads','action'=>'new'], admin_url('admin.php'))); ?>" class="page-title-action">+ Nova campanha</a>
+</div>
     <hr class="wp-header-end">
 
     <?php if ($saved) : ?><div class="notice notice-success is-dismissible"><p>Campanha salva com sucesso.</p></div><?php endif; ?>

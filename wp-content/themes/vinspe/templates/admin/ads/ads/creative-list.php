@@ -7,9 +7,13 @@ $deleted = !empty($_GET['deleted']);
 $newUrl  = add_query_arg(['page'=>'vinspe-creatives','action'=>'new','campaign'=>$campFilter], admin_url('admin.php'));
 ?>
 <div class="wrap">
+    <div class='camping-header'>
     <h1 class="wp-heading-inline">Peças Publicitárias</h1>
+    <span>
     <a href="<?php echo esc_url($newUrl); ?>" class="page-title-action">+ Nova peça</a>
     <a href="<?php echo esc_url(add_query_arg(['page'=>'vinspe-ads'], admin_url('admin.php'))); ?>" class="page-title-action">← Campanhas</a>
+</span>
+</div>
     <hr class="wp-header-end">
 
     <?php if ($saved) : ?><div class="notice notice-success is-dismissible"><p>Peça salva.</p></div><?php endif; ?>
